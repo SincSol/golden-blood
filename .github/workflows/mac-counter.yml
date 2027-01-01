@@ -2,7 +2,7 @@ name: AppKit counter
 on:
   pull_request:
     branches: [main]
-    paths: [adapters/blood_ui/macos/**, examples/counter/macos/**, examples/counter/presentation/**, .github/workflows/mac-counter.yml]
+    paths: [pkg/golden/work/pool.blood, adapters/blood_ui/macos/**, examples/counter/macos/**, examples/counter/presentation/**, .github/workflows/mac-counter.yml]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,7 @@ jobs:
           repository: anomalyco/blood
           ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
           path: upstream
+      - run: python3 -B adapters/blood_ui/macos/test_probe.py
       - name: Probe the host before opening a native window
         run: |
           if xcrun swift -e 'import Metal; import Darwin; exit(MTLCreateSystemDefaultDevice() == nil ? 1 : 0)'; then

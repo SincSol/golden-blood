@@ -1,0 +1,9 @@
+Package {
+    name: "scene_input"
+    caps: [.Clock, .Scheduler]
+    deps: [
+        Dep { name: "golden.contract" }
+        Dep { name: "golden.zh_scene" }
+        Dep { name: "zrowui_host", allow_ffi: true, caps: [.Clock, .Scheduler] }
+    ]
+}

@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths: &paths
       - adapters/zrowui/android/**
+      - adapters/zrowui/ios/**
+      - examples/counter/logic/**
       - adapters/contract/*.blood
       - adapters/contract/lifetime/**
       - pkg/golden/*.blood
@@ -21,7 +23,15 @@ permissions:
 
 jobs:
   mobile-input:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: android
+          - os: macos-15
+            target: ios
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     env:
       BLOOD_JOBS: "2"
@@ -48,5 +58,5 @@ jobs:
         run: |
           git -C partner-blood tag v0.0.28
           echo "BLOOD_PKG_OFFICIAL_REPO=$(python3 -c 'import pathlib; print(pathlib.Path("partner-blood").resolve())')" >> "$GITHUB_ENV"
-      - name: Replay host input and inspect the Android target
-        run: python3 -B bench/hosts/zrowui/mobile.py upstream
+      - name: Replay host input and inspect mobile target IR
+        run: python3 -B bench/hosts/zrowui/mobile.py upstream --target ${{ matrix.target }}

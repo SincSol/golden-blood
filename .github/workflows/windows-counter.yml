@@ -2,10 +2,10 @@ name: Windows counter dispatch
 on:
   pull_request:
     branches: [main]
-    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
+    paths: [pkg/golden/work/pool.blood, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
   push:
     branches: [main]
-    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
+    paths: [pkg/golden/work/pool.blood, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
   workflow_dispatch:
 
 permissions:

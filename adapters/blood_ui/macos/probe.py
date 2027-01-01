@@ -1,5 +1,6 @@
 """Verify the counter in a private workspace, optionally on a graphical Mac."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,6 +11,31 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "bench/runtime"))
 import desktop_pair
+
+
+def metal_trace(binaries):
+    # Run after both timed lanes. Never pool traced frames with the budget samples.
+    for lane in ("bare", "attached"):
+        run = subprocess.run([binaries[lane]], capture_output=True, text=True, check=True,
+                             timeout=30, env=dict(os.environ, BLOOD_UI_METAL_TRACE="2"))
+        print("Metal diagnostic", lane, flush=True)
+        lines = [line for line in run.stderr.splitlines() if line.startswith("ui metal trace: ")]
+        if not lines:
+            raise RuntimeError("Missing Metal diagnostic")
+        for line in lines:
+            print(line, flush=True)
+
+
+def measure(binaries):
+    try:
+        desktop_pair.run(binaries)
+    except RuntimeError:
+        try:
+            metal_trace(binaries)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+            print("Additional Metal diagnostic failed", type(error).__name__, flush=True)
+        raise
+    metal_trace(binaries)
 
 
 def run(source, live):
@@ -41,7 +67,7 @@ def run(source, live):
             raise SystemExit("UNVERIFIED. Run on a graphical Mac with a Metal device. Window open failed (11).")
         result.check_returncode()
         print("Two native visibility cycles, one menu, one increment, clean exit.", flush=True)
-        desktop_pair.run(binaries)
+        measure(binaries)
 
 
 if __name__ == "__main__":
