@@ -44,3 +44,8 @@ pub fn replay() -> bool {
 }
 
 test "rotation cannot duplicate the owner or back response" { assert replay() }
+
+/// A restored Activity gets fresh leases. Only the shared count survives.
+pub fn restored(n: u64) -> Owner {
+    Owner { session: golden.lifetime.session(), state: counter.logic.restored(n) }
+}

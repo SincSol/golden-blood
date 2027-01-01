@@ -2,10 +2,10 @@ name: Generated desktop counter
 on:
   pull_request:
     branches: [main]
-    paths: [pkg/golden/work/pool.blood, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [pkg/golden/work/pool.blood, examples/counter/android/**, bench/hosts/android/counter.py, adapters/blood_ui/android/**, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   push:
     branches: [main]
-    paths: [pkg/golden/work/pool.blood, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [pkg/golden/work/pool.blood, examples/counter/android/**, bench/hosts/android/counter.py, adapters/blood_ui/android/**, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +49,10 @@ jobs:
           sudo cp wgpu/lib/libwgpu_native.so /usr/local/lib/
           echo "BLOOD_CC=clang-19" >> "$GITHUB_ENV"
           echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Replay the Android counter export lifecycle without a device
+        env:
+          LD_LIBRARY_PATH: /usr/local/lib
+        run: python3 -B bench/hosts/android/counter.py upstream
       - name: Launch a frozen generated app and close through the window manager
         env:
           LD_LIBRARY_PATH: /usr/local/lib

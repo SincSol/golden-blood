@@ -22,6 +22,7 @@
 - Compare paired check, test and development builds with real lifecycle calls at two scales. ([#51](https://github.com/SincSol/golden-blood/issues/51))
 - Check the dispatch executable path and workload before comparing runtime counters. ([#52](https://github.com/SincSol/golden-blood/issues/52))
 - Cancel hidden browser work and reject late callbacks across replacement. ([#30](https://github.com/SincSol/golden-blood/issues/30))
+- Restore the shared count on NativeActivity recreation and reject retired handles. ([#31](https://github.com/SincSol/golden-blood/issues/31))
 - Deliver zrowui worker replies under a revocable lease and reject stale replies after window ID reuse. ([#41](https://github.com/SincSol/golden-blood/issues/41))
 - Reject duplicate zrowui initialization and check WebGL transfers across tab restores. ([#42](https://github.com/SincSol/golden-blood/issues/42))
 - Retire borrowed scene access before iOS restoration. ([#29](https://github.com/SincSol/golden-blood/issues/29))
