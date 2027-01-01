@@ -9,7 +9,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "bench/hosts"))
-from linux import first_frame
+from linux import first_frame, pixels
 
 
 def launch(cli, work):
@@ -31,6 +31,21 @@ def launch(cli, work):
             raise RuntimeError("Counter never opened")
         window = first_frame(proc)
         print("Generated counter visible", window[1:], flush=True)
+        ident, width, height = window
+        subprocess.run(["xdotool", "mousemove", "900", "700"], check=True, timeout=5)
+        seen = set()
+        for count in range(3):
+            time.sleep(1)
+            frame = pixels(ident)[2]
+            time.sleep(2)
+            if frame in seen or frame != pixels(ident)[2]:
+                raise RuntimeError(f"Expected a distinct, settled counter at step {count}")
+            seen.add(frame)
+            print("Stable counter frame", count, flush=True)
+            if count < 2:
+                subprocess.run(["xdotool", "mousemove", "--window", ident, str(width // 2),
+                                str(height // 2), "click", "1", "mousemove", "900", "700"],
+                               check=True, timeout=5)
         subprocess.run(["wmctrl", "-i", "-c", window[0]], check=True, timeout=10)
         out, _ = proc.communicate(timeout=20)
         event = json.loads(out)

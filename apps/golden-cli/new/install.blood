@@ -11,16 +11,19 @@ pub fn create(args: [str]) -> Report needs { std.sys.Env, std.sys.Fs } fails { s
     let home = std.sys.Env.var("GOLDEN_HOME") ?? "."
     let base = "$home/templates/counter"
     let dest = args[1u64].clone()
-    let sources = ["$base/workspace.blood", "$base/package.lock", "$base/presentation/package.blood",
+    let sources = ["$home/adapters/contract/package.blood", "$home/adapters/contract/port.blood",
+        "$home/adapters/blood_ui/desktop.blood", "$base/workspace.blood", "$base/package.lock", "$base/presentation/package.blood",
         "$base/presentation/main.blood", "$home/examples/counter/logic/package.blood",
         "$home/examples/counter/logic/count.blood", "$home/pkg/golden/package.blood",
         "$home/pkg/golden/lifecycle.blood", "$home/pkg/golden/error.blood"]
-    let files = ["workspace.blood", "package.lock", "presentation/package.blood",
+    let files = ["contract/package.blood", "contract/port.blood", "presentation/desktop.blood",
+        "workspace.blood", "package.lock", "presentation/package.blood",
         "presentation/main.blood", "logic/package.blood", "logic/count.blood",
         "framework/package.blood", "framework/lifecycle.blood", "framework/error.blood"]
     let content: Vec<str> = []
     for source in sources { content.push(std.sys.Fs.read_text(source)?) }
     std.sys.Fs.create_dir(dest)?
+    std.sys.Fs.create_dir("$dest/contract")?
     std.sys.Fs.create_dir("$dest/logic")?
     std.sys.Fs.create_dir("$dest/presentation")?
     std.sys.Fs.create_dir("$dest/framework")?

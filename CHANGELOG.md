@@ -13,3 +13,4 @@
 - Diagnose compiler, SDK, renderer and native asset failures before desktop startup. ([#35](https://github.com/SincSol/golden-blood/issues/35))
 - Share one target resolver across new, doctor and the fixed development build. ([#48](https://github.com/SincSol/golden-blood/issues/48))
 - Run the pinned counter entry offline and propagate its exit status. ([#34](https://github.com/SincSol/golden-blood/issues/34))
+- Scope desktop attachment to the window lifetime and test Linux input after idle. ([#28](https://github.com/SincSol/golden-blood/issues/28))

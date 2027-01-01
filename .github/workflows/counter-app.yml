@@ -2,10 +2,10 @@ name: Generated desktop counter
 on:
   pull_request:
     branches: [main]
-    paths: [apps/golden-cli/**, adapters/blood_ui/linux/**, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [apps/golden-cli/**, adapters/blood_ui/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   push:
     branches: [main]
-    paths: [apps/golden-cli/**, adapters/blood_ui/linux/**, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [apps/golden-cli/**, adapters/blood_ui/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,9 @@ jobs:
           echo "95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  wgpu.zip" | sha256sum --check
           unzip -q wgpu.zip -d wgpu
           sudo cp -R wgpu/include/webgpu /usr/local/include/
+          export BLOOD_CC=clang-19
+          blood build --dev --frozen golden_cli.main -o "$RUNNER_TEMP/golden"
+          python3 -B adapters/blood_ui/linux/preflight.py "$RUNNER_TEMP/golden"
           sudo cp wgpu/lib/libwgpu_native.so /usr/local/lib/
           echo "BLOOD_CC=clang-19" >> "$GITHUB_ENV"
           echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
@@ -53,5 +56,4 @@ jobs:
           GOLDEN_HOME: ${{ github.workspace }}
         run: |
           git -C upstream tag --list v0.0.30 | grep -qx v0.0.30 || git -C upstream tag v0.0.30
-          blood build --dev --frozen golden_cli.main -o "$RUNNER_TEMP/golden"
           xvfb-run -a -s "-screen 0 1024x768x24" python3 -B apps/golden-cli/run/test_run.py "$RUNNER_TEMP/golden"

@@ -94,3 +94,7 @@ golden new example --ui blood-ui --target linux
 ```
 
 The [entry](../apps/golden-cli/run/entry.blood) checks the host, generated config and compiler before running the locked program in offline development mode. No custom command can be supplied. Omit --json for child diagnostics. GB231 preserves the normal child failure status. GB232 reports an interrupted run. Local macOS compilation passed but the display service failed to open and returned status 2. That checks failure propagation only. [Linux CI](../.github/workflows/counter-app.yml) requires a nonuniform visible window and a clean owner-driven close.
+
+## Linux counter after idle
+
+Use the desktop recipe above with a Linux target. Check `golden doctor --json` before launching. GB223 points to missing wgpu-native files. See [Linux input checks](../adapters/blood_ui/linux/) for the isolated display test.
