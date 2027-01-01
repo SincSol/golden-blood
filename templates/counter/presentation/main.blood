@@ -15,10 +15,7 @@ fn update(mut state: counter.logic.Counter, move _message: Action, mut _commands
 }
 
 pub fn main() -> u8 {
-    let app = golden.launch([])
-    if !(golden.advance(mut app, .Start) is .Changed) { return 1 }
-    defer { let _ = golden.advance(mut app, .Close) }
     provide { ui.WindowHost } {
-        ui.app.run("Counter", 480.0, 320.0, counter.logic.initial(), draw, update)
+        desktop(counter.logic.initial(), draw, update)
     }
 }

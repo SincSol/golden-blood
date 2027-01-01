@@ -1,0 +1,18 @@
+namespace counter.desktop
+
+/// Keep native event dispatch inside the host. Never expose a view beyond a turn.
+@inline
+pub fn desktop<S, Msg: std.Clone + std.Storable>(
+    move state: S,
+    draw_view: |S, mut ui.View<Msg>| -> (),
+    deliver: |mut S, move Msg, mut ui.Cmds<Msg>| -> (),
+) -> u8 from {} needs { ui.WindowHost } {
+    let app = golden.launch([])
+    if !(golden.advance(mut app, .Start) is .Changed) { return 1 }
+    defer { let _ = golden.advance(mut app, .Close) }
+    let owner = golden.contract.port()
+    if !(golden.contract.attach(mut owner, 1u64, 1u32, false) is .Ok) { return 1 }
+    let lease = golden.contract.token(owner) ?? { return 1 }
+    defer { let _ = golden.contract.detach(mut owner, lease) }
+    ui.app.run("Counter", 480.0, 320.0, move state, draw_view, deliver)
+}
