@@ -40,3 +40,5 @@ jobs:
           BLOOD_WASM_LD: wasm-ld-18
           BLOOD_CC: clang-18
         run: python3 -B adapters/blood_ui/web/build.py upstream "$RUNNER_TEMP/preview"
+      - name: Verify native tab visibility and refresh in isolated Chrome
+        run: python3 -B adapters/blood_ui/web/browser.py "$RUNNER_TEMP/preview"

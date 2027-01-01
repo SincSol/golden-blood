@@ -18,3 +18,10 @@ close it and remove all three listeners. Call close when unmounting.
 The Wasm job drives real surface input through a deterministic page and
 checks displayed counts across two loads. This does not measure a physical
 browser frame, presentation latency, service cost or the browser cache policy.
+
+The next job step serves just the compiled surface, partner JS and a
+receipt page on localhost. A disposable Chrome profile loads the page
+twice. Switch tabs around a count of one and reject a stale completion.
+Require zero surviving registrations on refresh and three on the new page.
+The output element records decoded Blood text, without measuring GPU
+presentation or claiming a physical display.

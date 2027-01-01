@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Blood browser receipt</title>
+<output id="result">starting</output>
+<script type="module">
+import { attach } from './attach.mjs'
+import { openWindow } from '/js/window.js'
+
+const out = document.querySelector('#result')
+const live = new Set()
+function track(target) {
+  return {
+    addEventListener(name, callback) {
+      if (live.has(name)) throw Error('Duplicate registration ' + name)
+      target.addEventListener(name, callback)
+      live.add(name)
+    },
+    removeEventListener(name, callback) {
+      target.removeEventListener(name, callback)
+      live.delete(name)
+    }
+  }
+}
+const page = {
+  ...track(window),
+  document: { ...track(document), get hidden() { return document.hidden } },
+  requestAnimationFrame: callback => requestAnimationFrame(callback),
+  cancelAnimationFrame: id => cancelAnimationFrame(id)
+}
+const marks = []
+let frames = 0
+const response = await fetch('/surface.wasm')
+if (!response.ok) throw Error('Missing surface')
+const counter = await attach(page, openWindow, await response.arrayBuffer(), 480, 320, frame => {
+  out.textContent = frame.runs.map(run => run.text).join(' ')
+  frames++
+})
+const old = counter.completion()
+document.addEventListener('visibilitychange', () => {
+  marks.push(document.hidden ? 'hide' : 'show')
+  if (document.hidden && counter.wake()) throw Error('Hidden frame scheduled')
+})
+window.addEventListener('pagehide', event => {
+  if (!event.persisted) sessionStorage.setItem('retired', String(live.size))
+})
+window.probe = {
+  increment() {
+    counter.input(performance.now(), 4, 0, 3840, 2560)
+    counter.input(performance.now(), 5, 0, 3840, 2560)
+    counter.wake()
+  },
+  stale: old,
+  read() {
+    return { text: out.textContent, live: live.size, marks, frames,
+             retired: sessionStorage.getItem('retired') }
+  }
+}
+</script>
