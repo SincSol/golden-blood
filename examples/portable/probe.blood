@@ -42,6 +42,7 @@ pub fn probe() -> i32 {
     if !(t.result is .Cancelled) || golden.work.reserved(pool) != 0u64 { return 27 }
     if !golden.ios_counter.replay() { return 28 }
     if !golden.native_activity.replay() { return 29 }
+    if !golden.zh_scene.replay() { return 30 }
     42
 }
 

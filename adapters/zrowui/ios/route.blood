@@ -1,0 +1,72 @@
+namespace golden.zh_scene
+
+/// Values are in logical points, captured on the owner thread.
+@derive(Copy)
+pub struct Insets { top: u32, right: u32, bottom: u32, left: u32 }
+
+@derive(Copy)
+pub enum Event { SafeArea(Insets), Notification(u64), Result }
+
+@derive(Copy)
+pub enum Route { Applied, Stale, Duplicate, Invalid }
+
+pub struct Router {
+    priv session: golden.lifetime.Session,
+    priv last: u64,
+    priv area: Option<Insets>,
+    priv count: counter.logic.Counter,
+}
+
+pub fn router() -> Router {
+    Router { session: golden.lifetime.session(), last: 0u64, area: .None, count: counter.logic.initial() }
+}
+
+pub fn attach(mut r: Router, id: u64) -> Option<golden.contract.Token> {
+    golden.lifetime.connect(mut r.session, id)
+}
+
+pub fn detach(mut r: Router, token: golden.contract.Token) -> bool {
+    if !golden.lifetime.disconnect(mut r.session, token) { return false }
+    r.area = .None
+    true
+}
+
+pub fn insets(r: Router) -> Option<Insets> { r.area }
+pub fn count(r: Router) -> u64 { counter.logic.value(r.count) }
+
+/// The delegate assigns monotonic notification numbers. System completion stays there.
+pub fn accept(mut r: Router, token: golden.contract.Token, event: Event) -> Route {
+    if !golden.lifetime.active(r.session, token) { return .Stale }
+    match event {
+        .Notification(n) => {
+            if n == 0u64 { return .Invalid }
+            if n <= r.last { return .Duplicate }
+            r.last = n
+        },
+        .SafeArea(area) => { r.area = .Some(area) },
+        .Result => { if !counter.logic.increment(mut r.count) { return .Invalid } },
+    }
+    .Applied
+}
+
+pub fn replay() -> bool {
+    let r = router()
+    let old = attach(mut r, 1u64) ?? { return false }
+    let a = Insets { top: 20u32, right: 0u32, bottom: 10u32, left: 0u32 }
+    if !(accept(mut r, old, .SafeArea(a)) is .Applied) { return false }
+    if !(accept(mut r, old, .Notification(1u64)) is .Applied) { return false }
+    if !detach(mut r, old) || !(insets(r) is .None) { return false }
+    let now = attach(mut r, 1u64) ?? { return false }
+    if !(accept(mut r, old, .Result) is .Stale) || count(r) != 0u64 { return false }
+    if !(accept(mut r, old, .Notification(2u64)) is .Stale) { return false }
+    if !(accept(mut r, now, .Notification(1u64)) is .Duplicate) { return false }
+    if !(accept(mut r, now, .Notification(2u64)) is .Applied) { return false }
+    let b = Insets { top: 0u32, right: 20u32, bottom: 10u32, left: 20u32 }
+    if !(accept(mut r, now, .SafeArea(b)) is .Applied) { return false }
+    if !(accept(mut r, old, .SafeArea(a)) is .Stale) { return false }
+    let actual = insets(r) ?? { return false }
+    actual.right == 20u32 && accept(mut r, now, .Result) is .Applied &&
+        count(r) == 1u64 && detach(mut r, now)
+}
+
+test "scene replacement drops queued results and old insets" { assert replay() }
