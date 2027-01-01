@@ -1,0 +1,38 @@
+namespace golden.ios_counter
+
+/// State stays with the app. Never retain a UIKit view or a controller pointer here.
+pub struct Scene { priv session: golden.lifetime.Session, priv count: counter.logic.Counter }
+
+pub fn scene() -> Scene {
+    Scene { session: golden.lifetime.session(), count: counter.logic.initial() }
+}
+
+pub fn foreground(mut state: Scene, id: u64) -> Option<golden.contract.Token> {
+    golden.lifetime.connect(mut state.session, id)
+}
+
+pub fn background(mut state: Scene, lease: golden.contract.Token) -> bool {
+    golden.lifetime.disconnect(mut state.session, lease)
+}
+
+pub fn increment(mut state: Scene, lease: golden.contract.Token) -> bool {
+    if !golden.lifetime.active(state.session, lease) { return false }
+    counter.logic.increment(mut state.count)
+}
+
+pub fn value(state: Scene) -> u64 { counter.logic.value(state.count) }
+
+pub fn replay() -> bool {
+    let state = scene()
+    let first = foreground(mut state, 7u64) ?? { return false }
+    if !increment(mut state, first) || !background(mut state, first) { return false }
+    let next = foreground(mut state, 7u64) ?? { return false }
+    if increment(mut state, first) || background(mut state, first) { return false }
+    let visits = 0u32
+    let stale = golden.lifetime.visit(state.session, first, { _ => visits += 1u32 })
+    let current = golden.lifetime.visit(state.session, next, { _ => visits += 1u32 })
+    stale is .Stale && current is .Ok && visits == 1u32 && value(state) == 1u64 &&
+        golden.lifetime.close(mut state.session, next)
+}
+
+test "restore the count while retiring the previous view" { assert replay() }

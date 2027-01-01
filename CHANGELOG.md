@@ -19,3 +19,4 @@
 - Reject runtime budget regressions with a per-metric trace reference. ([#52](https://github.com/SincSol/golden-blood/issues/52))
 - Cancel hidden browser work and reject late callbacks across replacement. ([#30](https://github.com/SincSol/golden-blood/issues/30))
 - Bind zrowui ticks and visibility to revocable browser turns. ([#42](https://github.com/SincSol/golden-blood/issues/42))
+- Retire borrowed scene access before iOS restoration. ([#29](https://github.com/SincSol/golden-blood/issues/29))
