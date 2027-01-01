@@ -1,0 +1,30 @@
+namespace ship_patch
+
+fn inspect_full(data: [u8], config: FullStreamConfig) fails { FullStreamError } {
+    let check = full_verifier_new(config)?
+    full_verifier_feed(mut check, data)?
+    full_verifier_finish(mut check)?
+}
+
+test "Golden archived payload mutation" {
+    provide { std.sys.Host } {
+        let reference = std.sys.Fs.read("pkg/patch/testdata/full.tar.zst")?
+        let damaged = std.sys.Fs.read("changed.zst")?
+        let patch = std.sys.Fs.read("pkg/patch/testdata/delta.zrwd")?
+        let config = FullStreamConfig {
+            compressed_sha256: std.crypto.sha256(reference.view_of())
+            compressed_size: reference.len()
+            tree_sha256: copy_into_32(patch.view_of(), 32u64)
+            unpacked_size: 4096u64
+            max_tar_bytes: 8192u64
+        }
+        inspect_full(reference.view_of(), config)?
+        assert damaged.len() == reference.len()
+        let rejected = false
+        inspect_full(damaged.view_of(), config) catch {
+            FullStreamError.CompressedHashMismatch => { rejected = true }
+            _ => { assert false }
+        }
+        assert rejected
+    }
+}

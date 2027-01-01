@@ -1,0 +1,15 @@
+namespace ship_client
+
+test "Golden stale test signature" {
+    provide { std.sys.Host } {
+        let key_text = std.sys.Fs.read_text("pkg/client/testdata/test-public-key.txt")?
+        let key = trusted_key_from_base64(trim_ascii_whitespace(key_text))?
+        let manifest = std.sys.Fs.read_text("changed.json")?
+        let refused = false
+        let _payload = verify_envelope_allow_test(manifest, .Manifest, key) catch {
+            EnvelopeError.InvalidSignature => { refused = true; [] }
+            _ => { assert(false); return }
+        }
+        assert refused
+    }
+}
