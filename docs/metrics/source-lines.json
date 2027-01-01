@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "7,995",
+  "message": "8,088",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -32,7 +32,8 @@
     "adapters/contract/providers/select_tests.blood": 37,
     "adapters/contract/tests/replay.blood": 88,
     "adapters/contract/tests/replay_tests.blood": 30,
-    "adapters/raktui/desktop/stage.py": 40,
+    "adapters/raktui/desktop/probe.blood": 75,
+    "adapters/raktui/desktop/stage.py": 58,
     "adapters/raktui/desktop/test_linux.py": 26,
     "adapters/raktui/web/assets.py": 29,
     "adapters/raktui/web/attach.mjs": 39,
