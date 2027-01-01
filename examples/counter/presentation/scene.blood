@@ -1,0 +1,45 @@
+namespace frame_probe
+
+@derive(Copy, Eq)
+enum Action { Increment }
+
+priv fn draw(state: counter.logic.Counter, mut view: ui.View<Action>) {
+    let n = counter.logic.value(state)
+    view.col("counter", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+        v.button("increment", "Count $n", Action.Increment)
+    }
+}
+
+@inline
+fn scene(dispatch: |mut counter.logic.Counter| -> bool) -> u8 from {}
+    needs { ui.WindowHost, std.sys.Stdio, std.sys.Clock } {
+    let sh = ui.Window.open(480.0, 320.0, "Counter", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+    defer sh.close()
+    if !sh.is_open() { return 11 }
+    let view = ui.Scene.open<Action>(64, 480.0, 320.0)
+    let state = counter.logic.initial()
+    let samples: Vec<u64> = []
+    let calls: Vec<u64> = []
+    for i in 0u64..13u64 {
+        let start = std.sys.Clock.now()
+        if i > 0u64 {
+            if !dispatch(mut state) { return 12 }
+            calls.push(std.sys.Clock.now() - start)
+            view.invalidate()
+        }
+        if counter.logic.value(state) != i { return 13 }
+        let kind = view.step_host_with(state, mut sh, draw)
+        if kind is .Idle { return 14 }
+        if sh.present(mut view, kind, view.wants_frame()) == 0u64 { return 15 }
+        let duration = std.sys.Clock.now() - start
+        if i == 0u64 {
+            try { std.sys.Stdio.write_out("presented\n")? } catch { std.sys.IoError { .. } => return 16 }
+        } else { samples.push(duration) }
+    }
+    for i in 0u64..12u64 {
+        let frame = samples[i]
+        let call = calls[i]
+        try { std.sys.Stdio.write_out("$frame $call\n")? } catch { std.sys.IoError { .. } => return 17 }
+    }
+    0
+}

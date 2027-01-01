@@ -2,10 +2,10 @@ name: Generated desktop counter
 on:
   pull_request:
     branches: [main]
-    paths: [bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   push:
     branches: [main]
-    paths: [bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   workflow_dispatch:
 
 permissions:
@@ -52,9 +52,12 @@ jobs:
       - name: Launch a frozen generated app and close through the window manager
         env:
           LD_LIBRARY_PATH: /usr/local/lib
+          GOLDEN_RUNNER: ${{ runner.environment }}
           BLOOD_PKG_OFFICIAL_REPO: ${{ github.workspace }}/upstream
           GOLDEN_HOME: ${{ github.workspace }}
         run: |
           git -C upstream tag --list v0.0.30 | grep -qx v0.0.30 || git -C upstream tag v0.0.30
           xvfb-run -a -s "-screen 0 1024x768x24" python3 -B apps/golden-cli/run/test_run.py "$RUNNER_TEMP/golden"
           xvfb-run -a -s "-screen 0 1024x768x24" python3 -B bench/runtime/linux_pair.py "$RUNNER_TEMP/golden"
+          python3 -B bench/runtime/test_desktop_pair.py
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 -B bench/runtime/desktop_pair.py upstream
