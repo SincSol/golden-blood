@@ -90,9 +90,12 @@ Of 540 warm observations, 12 executed a test and 528 reused a verdict. The first
 
 The shared manifest p95 of 3,170.25 ms on the growth fixture exceeded the 3,000 ms target despite verdict reuse. Keep the budget. Inspect package invalidation and separate changed manifests from ordinary source edits in the paired benchmark.
 
+## Follow-up measurements
+
+The [combined baseline](../../docs/research/PERFORMANCE_BASELINE.md) adds C input edits in a separate producer fixture, headless body reloads and process restarts. [Archive reuse](../archives/README.md) is an independent consumer experiment. Only the producer changes native source.
+
 ## Remaining evidence
 
-- Run the full test distribution with the confirmed worker limit and compare unique edits against cached A/B revisions.
-- Record actual object and link receipts alongside query totals. The current profiles cannot identify every rebuilt unit.
-- Native source edits await a producer CI fixture. Consumer archive replacement awaits [#18](https://github.com/SincSol/golden-blood/issues/18).
-- Reload timing needs a ready-frame callback and safe reload host from [#15](https://github.com/SincSol/golden-blood/issues/15). No native or reload timing is inferred here. Other architectures remain unmeasured.
+- Measure unique edits alongside the cached A/B verdicts and compare worker limits.
+- Record object receipts and linker invocations alongside query totals. The current profiles cannot identify every rebuilt unit.
+- Measure a presented frame and service callback delivery in actual UI hosts under [#15](https://github.com/SincSol/golden-blood/issues/15). Keep app overhead separate from these headless results.

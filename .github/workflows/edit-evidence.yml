@@ -2,10 +2,10 @@ name: Edit evidence
 on:
   pull_request:
     branches: [main]
-    paths: [bench/edit/**, bench/reload/**, .github/workflows/edit-evidence.yml, tools/ci/blood.py]
+    paths: [bench/results/macos-arm64/edit/*.csv, bench/edit/**, bench/reload/**, .github/workflows/edit-evidence.yml, tools/ci/blood.py]
   push:
     branches: [main]
-    paths: [bench/edit/**, bench/reload/**, .github/workflows/edit-evidence.yml, tools/ci/blood.py]
+    paths: [bench/results/macos-arm64/edit/*.csv, bench/edit/**, bench/reload/**, .github/workflows/edit-evidence.yml, tools/ci/blood.py]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,7 @@ jobs:
       - name: Verify the producer, restart and image controls
         run: |
           python3 -B bench/edit/test_fixture.py
+          python3 -B bench/edit/verify_results.py
           python3 -B bench/edit/producer.py "$RUNNER_TEMP/native.csv" --samples 2 --scale small
           python3 -B bench/edit/restart.py "$RUNNER_TEMP/restart.csv" --samples 2 --scale small
           python3 -B bench/reload/body.py "$RUNNER_TEMP/body.csv" --samples 2 --scale small
