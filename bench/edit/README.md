@@ -1,6 +1,6 @@
 # M0-01 · Bare compiler edit measurements
 
-On this machine the 50-package fixture missed the 500 ms check target for manifest edits. It met the target for body, signature and type edits. No Golden runtime or UI package is present. This measures the starting point only.
+On this machine the 50-package fixture missed the 500 ms check target for manifest edits. It met the check target for body, signature and type edits. A shared manifest edit also exceeded the 3 s test target at p95. Development builds stayed within 5 s. No Golden runtime or UI package is present. This measures the starting point only.
 
 ## Reproduce
 
@@ -44,9 +44,55 @@ One uninstrumented cold control, three primes and 270 warm samples per scale pre
 
 The pilot exercised check, `blood test counter/count.blood` and `blood build --dev counter.main` on both scales. It captured 228 calls including cold, prime, control, edited, profiled and restore rows. The test columns separate cached verdicts from executions. All commands exited zero. A standalone host probe overlapped part of the pilot. Do not use these two-sample data for test or build gates.
 
+## Development build distribution
+
+[Raw build CSV](../results/macos-arm64/edit/dev/runs.csv) · [Separate build profiles](../results/macos-arm64/edit/dev/profiles.jsonl)
+
+From commit cc24de7 on the same M4 Pro and compiler pin, with AC power and one worker, run `python3 -B bench/edit/measure.py /tmp/blood-dev --commands build` with a fresh output path. The benchmark runs `blood build --dev counter.main` with a dedicated output file. Both final programs ran successfully. No other local builds were started during collection.
+
+Warm wall time in milliseconds, median / p95 using the same rank convention as the primary checks. The 580 invocations include 540 warm observations. All exited zero.
+
+Edit | 5 packages | 50 packages
+---|---:|---:
+Unchanged | 16.96 / 17.62 | 28.78 / 29.55
+Leaf body | 104.59 / 115.17 | 199.19 / 210.31
+Leaf signature | 109.35 / 120.37 | 206.11 / 212.11
+Leaf type | 132.26 / 141.26 | 232.47 / 240.83
+Leaf manifest | 369.17 / 398.05 | 1383.02 / 1398.21
+Shared body | 104.59 / 133.06 | 200.70 / 221.45
+Shared signature | 109.37 / 146.48 | 223.18 / 237.32
+Shared type | 123.66 / 156.39 | 227.77 / 238.92
+Shared manifest | 367.15 / 375.53 | 1399.84 / 1427.49
+
+The highest warm development build took 1,434.24 ms. All p95 values met the 5 s starting target for this synthetic workload. This is a bare compiler baseline. There is no paired framework measurement for the 10% rebuild limit.
+
+In the separate 50-package profiles, a shared signature change reported 47 rechecked queries versus one for its body. A manifest change in either position reported 1,103. The shared manifest profile spent about 37 ms in the link stage. The overall delay warrants investigating workspace invalidation before changing link settings. These counts describe queries and do not identify every object rebuilt.
+
+## Headless test distribution
+
+[Raw test CSV](../results/macos-arm64/edit/test/runs.csv) · [Separate test profiles](../results/macos-arm64/edit/test/profiles.jsonl)
+
+Use the same setup and pin as the development build run, with `python3 -B bench/edit/measure.py /tmp/blood-tests --commands test`. This was a separate run with no competing local builds. All 580 invocations reported one pass. The same 30 warm observations per case give these wall times in milliseconds, median / p95.
+
+Edit | 5 packages | 50 packages
+---|---:|---:
+Unchanged | 6.81 / 7.33 | 14.71 / 15.52
+Leaf body | 75.18 / 92.07 | 1961.08 / 2006.17
+Leaf signature | 75.06 / 92.38 | 1957.99 / 1987.52
+Leaf type | 79.81 / 92.63 | 1956.73 / 1976.03
+Leaf manifest | 217.17 / 221.47 | 2966.39 / 2973.93
+Shared body | 75.94 / 95.68 | 1965.84 / 1975.70
+Shared signature | 75.83 / 95.57 | 1962.71 / 1983.40
+Shared type | 75.43 / 94.13 | 1956.33 / 1988.73
+Shared manifest | 217.08 / 220.36 | 2996.20 / 3170.25
+
+Of 540 warm observations, 12 executed a test and 528 reused a verdict. The first B edit for each body, signature and type executed once per scale. All warm manifest edits used cached verdicts. Filter `phase=warm` by `executed=1` for the six actual runs per scale. They ranged from 541.51 to 747.77 ms on the small fixture and 2,423.48 to 2,708.07 ms on the larger fixture. These samples cannot establish a fresh-execution p95.
+
+The shared manifest p95 of 3,170.25 ms on the growth fixture exceeded the 3,000 ms target despite verdict reuse. Keep the budget. Inspect package invalidation and separate changed manifests from ordinary source edits in the paired benchmark.
+
 ## Remaining evidence
 
-- Run full test and build distributions with the confirmed worker limit and compare unique edits against cached A/B revisions.
+- Run the full test distribution with the confirmed worker limit and compare unique edits against cached A/B revisions.
 - Record actual object and link receipts alongside query totals. The current profiles cannot identify every rebuilt unit.
 - Native source edits await a producer CI fixture. Consumer archive replacement awaits [#18](https://github.com/SincSol/golden-blood/issues/18).
 - Reload timing needs a ready-frame callback and safe reload host from [#15](https://github.com/SincSol/golden-blood/issues/15). No native or reload timing is inferred here. Other architectures remain unmeasured.
