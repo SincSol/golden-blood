@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "3,434",
+  "message": "3,570",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -18,7 +18,9 @@
     "bench/edit/verify_results.py": 59,
     "bench/grants/probe.py": 109,
     "bench/hosts/android/check.py": 78,
+    "bench/hosts/android/link_fixture.c": 17,
     "bench/hosts/android/trace.py": 127,
+    "bench/hosts/android/unsigned.py": 119,
     "bench/hosts/build.py": 56,
     "bench/hosts/ios/check.py": 62,
     "bench/hosts/ios/trace.py": 132,
