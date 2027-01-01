@@ -64,6 +64,7 @@ jobs:
           cp -R examples/probes/blood_ui upstream/apps/loop_probe
           cd upstream
           blood check apps/loop_probe/main.blood
+          blood test apps/loop_probe/main.blood -k "an unattached result"
           blood build --dev loop_probe.main -o loop-probe
           status=0
           ./loop-probe --headless-daemon || status=$?

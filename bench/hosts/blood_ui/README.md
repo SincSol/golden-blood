@@ -8,12 +8,12 @@ Use the [workflow](../../../.github/workflows/blood-ui.yml) or a fresh disposabl
 
 ```sh
 blood check apps/loop_probe/main.blood
-blood test apps/loop_probe/main.blood
+blood test apps/loop_probe/main.blood -k "an unattached result"
 blood build --dev loop_probe.main -o loop-probe
 ./loop-probe --headless-daemon
 ```
 
-The test uses no graphics. The executable opens a native offscreen window. Use the workflow's Linux dependencies including Clang 19 and checksum-pinned wgpu-native. The C thread is a single test producer. The numbers 60001 through 60003 are private markers consumed by this fixture in an isolated window. No event range is reserved for adapters.
+The focused test uses no graphics. Without the name filter the same file also selected upstream tests. The local run passed our test but exited 2 with 34 refusals for ui.app providing ui.WindowHost without an FFI declaration. No upstream manifest was changed. The executable opens a native offscreen window. Use the workflow's Linux dependencies including Clang 19 and checksum-pinned wgpu-native. The C thread is a single test producer. The numbers 60001 through 60003 are private markers consumed by this fixture in an isolated window. No event range is reserved for adapters.
 
 ## Read the result
 
@@ -28,4 +28,4 @@ The test uses no graphics. The executable opens a native offscreen window. Use t
 
 On the M4 Pro with macOS 26.6.2 and Blood 0.0.30, the local build passed and the native probe exited 20. [Headless macOS still requires Metal](https://github.com/anomalyco/blood/blob/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309/pkg/ui/mac/shell_mac.m#L3192). See the three job summaries for hosted results. Code 20 on a hosted Mac is explicitly UNVERIFIED and leaves the graphics-free controls in force. Visible windows, actual menu invocation and OS quit delivery are UNVERIFIED on all three systems.
 
-Single warm observations for the initial probe on the same Mac with one worker were 0.287 s check and 0.488 s unchanged development build. These are below the 0.5 s and 5 s starter targets in this run. Test and reload ≤3 s, added check ≤0.1 s and rebuild ≤10% remain UNVERIFIED as app budgets. There is no Golden runtime in this probe.
+Single warm observations for the initial probe on the same Mac with one worker were 0.287 s check and 0.488 s unchanged development build. These are below the 0.5 s and 5 s starter targets in this run. The focused test took 6.730 s then 5.013 s warm on the full upstream checkout, over the 3 s test target. Track this separately from a starter app. Reload ≤3 s, added check ≤0.1 s and rebuild ≤10% remain UNVERIFIED as app budgets. There is no Golden runtime in this probe.
