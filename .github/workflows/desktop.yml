@@ -63,3 +63,23 @@ jobs:
           python3 -B bench/loop/test_report.py
           python3 -B bench/loop/report.py bench/loop/control.jsonl
           python3 -B bench/loop/pilot.py "${{ runner.temp }}/paired-loop" --pairs 2
+
+  measured-loop:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 tools/ci/blood.py
+      - name: Gate paired warm edits on an isolated runner
+        run: python3 -B bench/loop/gate.py "$RUNNER_TEMP/measurements"
+      - name: Retain both passing and failing rows in the job log
+        if: always()
+        run: |
+          for trace in "$RUNNER_TEMP"/measurements/*.jsonl; do
+            echo "::group::$(basename "$trace")"
+            cat "$trace"
+            echo "::endgroup::"
+          done
