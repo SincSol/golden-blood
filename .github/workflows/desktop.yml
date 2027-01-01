@@ -62,6 +62,9 @@ jobs:
       - name: Validate paired timing and cached test detection
         run: |
           python3 -B bench/runtime/test_gate.py
+          python3 -B bench/runtime/test_compare.py
+          blood build --dev --frozen dispatch_probe.main -o "${{ runner.temp }}/dispatch-probe"
+          python3 -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); result=subprocess.check_output([p.with_suffix('.exe') if sys.platform=='win32' else p],timeout=30); assert result.strip()==b'5000050000'" "${{ runner.temp }}/dispatch-probe"
           python3 -B bench/loop/test_report.py
           python3 -B bench/loop/report.py bench/loop/control.jsonl
           python3 -B bench/loop/pilot.py "${{ runner.temp }}/paired-loop" --pairs 2

@@ -1,0 +1,6 @@
+Package {
+    name: "dispatch_probe"
+    caps: [.Stdio]
+    entry: "dispatch_probe.main"
+    deps: [Dep { name: "golden.work", caps: [] }, Dep { name: "golden.contract", caps: [] }]
+}
