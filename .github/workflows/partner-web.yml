@@ -45,5 +45,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang-18 lld-18
           export BLOOD_CC=clang-18 BLOOD_WASM_LD=wasm-ld-18
+          (cd upstream && blood pkg fetch && git diff --exit-code -- package.lock)
           (cd upstream && blood build --dev --frozen --target wasm32-unknown --emit cdylib zrowui_web_demo -o "$RUNNER_TEMP/zrowui.wasm")
           node adapters/zrowui/web/test.mjs "$RUNNER_TEMP/zrowui.wasm"
