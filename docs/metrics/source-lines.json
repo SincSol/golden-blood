@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "6,539",
+  "message": "6,621",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -76,6 +76,7 @@
     "bench/loop/capture.py": 70,
     "bench/loop/gate.py": 90,
     "bench/loop/pilot.py": 79,
+    "bench/loop/reload_gate.py": 82,
     "bench/loop/report.py": 74,
     "bench/loop/test_report.py": 128,
     "bench/packaging/envelope.blood": 14,
