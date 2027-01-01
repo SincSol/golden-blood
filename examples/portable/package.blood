@@ -1,6 +1,6 @@
 Package {
     name: "portable"
     caps: []
-    deps: [Dep { name: "golden", caps: [] }, Dep { name: "golden.contract", caps: [] }, Dep { name: "counter.headless", caps: [] }, Dep { name: "golden.conformance", caps: [] }]
+    deps: [Dep { name: "golden", caps: [] }, Dep { name: "golden.contract", caps: [] }, Dep { name: "counter.headless", caps: [] }, Dep { name: "golden.conformance", caps: [] }, Dep { name: "golden.providers", caps: [] }]
     ffi: Ffi { symbols: ["golden_probe"] }
 }
