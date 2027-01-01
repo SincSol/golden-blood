@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "5,589",
+  "message": "5,687",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -22,6 +22,8 @@
     "adapters/contract/providers/select_tests.blood": 37,
     "adapters/contract/tests/replay.blood": 88,
     "adapters/contract/tests/replay_tests.blood": 30,
+    "adapters/zrowui/web/attach.mjs": 48,
+    "adapters/zrowui/web/test.mjs": 50,
     "apps/golden-cli/check/select.blood": 42,
     "apps/golden-cli/check/test_check.py": 39,
     "apps/golden-cli/doctor/inspect.blood": 80,
