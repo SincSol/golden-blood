@@ -18,6 +18,12 @@ pub fn probe() -> i32 {
         if !(golden.contract.wake(owner, t) is .Stale) { return 10 }
     } else { return 11 }
     if !counter.headless.demo() { return 12 }
+    let retry = golden.launch([])
+    let log = golden.diagnostics()
+    if !(golden.start(mut retry, mut log, .Some(.MissingHost)) is .Invalid) { return 13 }
+    if !(golden.take_report(mut log) is .Some(_)) { return 14 }
+    if !(golden.take_report(mut log) is .None) { return 15 }
+    if !(golden.start(mut retry, mut log, .None) is .Changed) { return 16 }
     42
 }
 

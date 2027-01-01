@@ -1,0 +1,37 @@
+namespace golden
+
+@derive(std.Json)
+priv struct Report { code: str, operation: str, cause: str, fix: str, help: str }
+
+test "startup failure emits one bounded report and preserves launch state" {
+    let app = launch(["/private/example/token"])
+    let log = diagnostics()
+    assert start(mut app, mut log, .Some(.MissingHost)) is .Invalid
+    assert start(mut app, mut log, .Some(.InvalidConfig)) is .Invalid
+    assert phase(app) is .Cold
+    assert argument(app, 0u64) is .Some("/private/example/token")
+    if take_report(mut log) is .Some(text) {
+        assert text.len() <= 256u64
+        assert !text.contains("private")
+        let report = std.json.decode<Report>(text)?
+        assert report.code == "GB101"
+        assert report.operation == "start"
+        assert report.cause == "Host unavailable"
+        assert report.fix.len() > 0u64 && report.help.len() > 0u64
+    } else { assert false }
+    assert start(mut app, mut log, .Some(.MissingHost)) is .Invalid
+    assert take_report(mut log) is .None
+    assert start(mut app, mut log, .None) is .Changed
+    assert phase(app) is .Ready
+}
+
+test "configuration refusal and clean launch" {
+    let app = launch([])
+    let log = diagnostics()
+    assert take_report(mut log) is .None
+    assert start(mut app, mut log, .Some(.InvalidConfig)) is .Invalid
+    if take_report(mut log) is .Some(text) {
+        assert std.json.decode<Report>(text)?.code == "GB102"
+        assert text.len() <= 256u64
+    } else { assert false }
+}

@@ -1,0 +1,33 @@
+namespace golden
+
+/// Classify native errors before reporting. Never retain native messages or arguments.
+@derive(Copy)
+pub enum StartupFault { MissingHost, InvalidConfig }
+
+/// One fixed-size slot belongs to each launch. First failure wins.
+pub struct Diagnostics { priv first: Option<StartupFault>, priv reported: bool }
+
+pub fn diagnostics() -> Diagnostics { Diagnostics { first: .None, reported: false } }
+
+/// A startup fault leaves the original app available for a corrected retry.
+pub fn start(mut app: App, mut log: Diagnostics, fault: Option<StartupFault>) -> Transition {
+    if !(phase(app) is .Cold) { return advance(mut app, .Start) }
+    if fault is .Some(cause) {
+        if !log.reported && log.first is .None { log.first = .Some(cause) }
+        return .Invalid
+    }
+    advance(mut app, .Start)
+}
+
+/// The wire vocabulary is closed. Only the failure path constructs a report.
+pub fn take_report(mut log: Diagnostics) -> Option<str> {
+    if log.first is .Some(cause) {
+        log.first = .None
+        log.reported = true
+        return .Some(match cause {
+            .MissingHost => r#"{"code":"GB101","operation":"start","cause":"Host unavailable","fix":"Check the selected adapter and its prerequisites.","help":"docs/PORTABLE.md#startup-failures"}"#,
+            .InvalidConfig => r#"{"code":"GB102","operation":"start","cause":"Invalid configuration","fix":"Check the app manifest and target selection.","help":"docs/PORTABLE.md#startup-failures"}"#,
+        })
+    }
+    .None
+}
