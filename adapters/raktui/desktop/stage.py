@@ -32,6 +32,7 @@ app = dest / "application"
 app.mkdir()
 shutil.copyfile(Path(__file__).parent / variant / "package.blood", app / "package.blood")
 shutil.copyfile(ROOT / "examples/counter/raktui/main.blood", app / "main.blood")
+shutil.copyfile(ROOT / "examples/counter/raktui/model.blood", app / "model.blood")
 logic = ROOT / "examples/counter/logic"
 shutil.copytree(logic, dest / "logic")
 for path in logic.glob("*.blood"):

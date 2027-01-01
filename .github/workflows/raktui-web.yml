@@ -1,0 +1,61 @@
+name: RaktUI browser contract
+on:
+  pull_request:
+    branches: [main]
+    paths: [adapters/contract/browser/**, adapters/raktui/**, examples/counter/raktui/**, examples/counter/logic/**, .github/workflows/raktui-web.yml]
+  push:
+    branches: [main]
+    paths: [adapters/contract/browser/**, adapters/raktui/**, examples/counter/raktui/**, examples/counter/logic/**, .github/workflows/raktui-web.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  raktui-wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BLOOD_JOBS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py --zrowui
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: rbaljinder/RaktUI
+          ref: 183d93c1fd254bd9915a28891b3c7313804e04cc
+          path: upstream
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c3b7430d145ebedb7248e0b92a86780d14c8c211
+          path: partner-blood
+      - name: Prepare local first-party source
+        shell: bash
+        run: |
+          git -C partner-blood tag v0.0.28
+          echo "BLOOD_PKG_OFFICIAL_REPO=$(python3 -c 'import pathlib; print(pathlib.Path("partner-blood").resolve())')" >> "$GITHUB_ENV"
+      - name: Verify the selected web ABI and the turn trace
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18
+          export BLOOD_CC=clang-18 BLOOD_WASM_LD=wasm-ld-18
+          dest="$RUNNER_TEMP/page-root"
+          out="$RUNNER_TEMP/emit"
+          mkdir "$out"
+          python3 -B adapters/raktui/desktop/stage.py upstream "$dest" patched
+          mv "$dest/application/main.blood" "$RUNNER_TEMP/desktop.blood"
+          cp adapters/raktui/web/{page,package}.blood "$dest/application/"
+          (cd "$dest" && blood pkg fetch && blood check --frozen application/page.blood)
+          (cd "$dest" && blood build --dev --frozen --target wasm32-unknown --emit cdylib rk_counter -o "$out/counter.wasm")
+          node adapters/raktui/web/test.mjs "$out/counter.wasm"
+          python3 -B adapters/raktui/web/assets.py upstream "$dest" "$out" emit
+          python3 -B adapters/raktui/web/assets.py upstream "$dest" "$out" verify
+          printf '\n' >> "$out/js/host.js"
+          if python3 -B adapters/raktui/web/assets.py upstream "$dest" "$out" verify 2>"$RUNNER_TEMP/error"; then exit 1; fi
+          grep GB637 "$RUNNER_TEMP/error"
