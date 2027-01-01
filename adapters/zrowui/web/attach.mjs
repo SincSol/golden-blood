@@ -2,7 +2,7 @@ import { connect } from '../../contract/browser/turn.mjs'
 
 // A fresh instance and host resources belong to this page until release().
 export function attach(page, instance, size, release) {
-  const api = instance.exports
+  let api = instance.exports
   let active = false
   let port
   let retired = false
@@ -10,14 +10,16 @@ export function attach(page, instance, size, release) {
     if (retired) return
     retired = true
     active = false
-    release()
+    // A queued completion can keep the port reachable after teardown.
+    api = null
+    const dispose = release
+    release = null
+    dispose()
   }
   try {
     for (const op of ['init', 'resize', 'tick', 'pointer']) {
       if (typeof api?.['zrowui_wasm_' + op] !== 'function') throw new Error('GB621 Missing ' + op)
     }
-    const code = api.zrowui_wasm_init(size.width, size.height, size.dpr, Number(size.dark))
-    if (code !== 0) throw new Error('GB622 zrowui init failed ' + code)
     port = connect(page, {
       resume() { active = true },
       pause() { active = false },
@@ -27,8 +29,11 @@ export function attach(page, instance, size, release) {
       },
       close
     })
+    const code = api.zrowui_wasm_init(size.width, size.height, size.dpr, Number(size.dark))
+    if (code !== 0) throw new Error('GB622 zrowui init failed ' + code)
   } catch (error) {
-    close()
+    if (port) port.close()
+    else close()
     throw error
   }
   return {

@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>zrowui browser lifecycle</title>
+<canvas width="480" height="320"></canvas>
+<script>
+window.addEventListener('error', event => { window.failure = event.message })
+window.addEventListener('unhandledrejection', event => { window.failure = String(event.reason) })
+</script>
+<script type="module" src="./capture.mjs"></script>
