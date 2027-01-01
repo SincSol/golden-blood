@@ -17,6 +17,7 @@ pub fn probe() -> i32 {
         if !(golden.contract.detach(mut owner, t) is .Ok) { return 9 }
         if !(golden.contract.wake(owner, t) is .Stale) { return 10 }
     } else { return 11 }
+    if !counter.headless.demo() { return 12 }
     42
 }
 

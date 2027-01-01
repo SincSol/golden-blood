@@ -1,0 +1,63 @@
+namespace counter.headless
+
+@derive(Copy)
+pub enum Action { Show, Hide, Resume, Increment, Quit }
+
+@derive(Copy)
+pub struct Step { at_ms: u64, action: Action }
+
+@derive(Copy)
+pub enum Replay { Complete { value: u64, elapsed_ms: u64 }, ClockReversed, Invalid, Inactive, Full, MissingClose }
+
+/// at_ms is a fake monotonic clock. No wall clock, event loop or filesystem.
+pub fn replay(trace: [Step]) -> Replay {
+    let app = golden.launch([])
+    let port = golden.contract.port()
+    if !(golden.contract.attach(mut port, 1u64, 1u32, false) is .Ok) { return .Invalid }
+    let state = counter.logic.initial()
+    let now = 0u64
+    for step in trace {
+        if step.at_ms < now { return .ClockReversed }
+        now = step.at_ms
+        if step.action is .Increment {
+            if !(golden.phase(app) is .Ready) { return .Inactive }
+            if golden.contract.token(port) is .Some(t) {
+                if !(golden.contract.wake(port, t) is .Ok) { return .Inactive }
+                if !counter.logic.increment(mut state) { return .Full }
+            } else { return .Inactive }
+        } else {
+            let signal: golden.Signal = match step.action {
+                .Show => .Start,
+                .Hide => .Suspend,
+                .Resume => .Resume,
+                .Quit => .Close,
+                .Increment => return .Invalid,
+            }
+            let result = golden.advance(mut app, signal)
+            if result is .Stopped || result is .Invalid { return .Invalid }
+            if result is .Changed && signal is .Close {
+                if golden.contract.token(port) is .Some(t) {
+                    if !(golden.contract.cancel(mut port, t) is .Ok) { return .Invalid }
+                    if !(golden.contract.detach(mut port, t) is .Ok) { return .Invalid }
+                } else { return .Invalid }
+            }
+        }
+    }
+    if !(golden.phase(app) is .Stopped) { return .MissingClose }
+    .Complete { value: counter.logic.value(state), elapsed_ms: now }
+}
+
+pub fn demo() -> bool {
+    let steps: Vec<Step> = [
+        Step { at_ms: 0u64, action: .Show },
+        Step { at_ms: 3u64, action: .Increment },
+        Step { at_ms: 4u64, action: .Hide },
+        Step { at_ms: 10u64, action: .Resume },
+        Step { at_ms: 11u64, action: .Increment },
+        Step { at_ms: 15u64, action: .Quit },
+    ]
+    if replay(steps) is .Complete { value, elapsed_ms } {
+        return value == 2u64 && elapsed_ms == 15u64
+    }
+    false
+}

@@ -1,0 +1,22 @@
+namespace counter.logic
+
+/// The same domain operation is used by every presentation.
+@derive(Copy)
+pub struct Counter { priv value: u64 }
+
+pub fn initial() -> Counter { Counter { value: 0u64 } }
+
+pub fn value(state: Counter) -> u64 { state.value }
+
+/// Refuse exhaustion without changing the previous count.
+pub fn increment(mut state: Counter) -> bool {
+    if state.value == std.u64.MAX { return false }
+    state.value += 1u64
+    true
+}
+
+test "overflow cannot erase a previous value" {
+    let state = Counter { value: std.u64.MAX }
+    assert !increment(mut state)
+    assert value(state) == std.u64.MAX
+}
