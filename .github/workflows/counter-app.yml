@@ -2,10 +2,10 @@ name: Generated desktop counter
 on:
   pull_request:
     branches: [main]
-    paths: [apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   push:
     branches: [main]
-    paths: [apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   workflow_dispatch:
 
 permissions:
@@ -57,3 +57,4 @@ jobs:
         run: |
           git -C upstream tag --list v0.0.30 | grep -qx v0.0.30 || git -C upstream tag v0.0.30
           xvfb-run -a -s "-screen 0 1024x768x24" python3 -B apps/golden-cli/run/test_run.py "$RUNNER_TEMP/golden"
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 -B bench/runtime/linux_pair.py "$RUNNER_TEMP/golden"

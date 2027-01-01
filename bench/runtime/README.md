@@ -30,3 +30,18 @@ GB761 and exit 2 mean missing, mixed or incomplete evidence. Do not fill
 unobserved counters with zeros. The gate consumes measurements, it cannot
 authenticate them. A production baseline, host attribution and six-target
 receipts remain outstanding in #38. No live runtime pass is implied.
+
+## Short X11 comparison
+
+The [desktop counter job](../../.github/workflows/counter-app.yml)
+runs [linux_pair.py](linux_pair.py) on a private Xvfb display. Both
+development binaries use identical domain code, presentation callbacks
+and pinned toolkit. The bare app invokes ui.app.run directly with no
+framework packages. Warm each app once, then alternate launch order
+for four pairs. Record first observed nonblank window, size, RSS and
+five seconds of process CPU ticks after a click. Close through the WM.
+No pixel data leaves the process.
+
+The visible sample includes polling and X11 capture. The CPU ticks
+include the toolkit. These short control runs cannot replace presentation
+timestamps, 600 seconds idle, worker recovery or eight-hour native traces.
