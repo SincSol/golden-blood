@@ -1,0 +1,5 @@
+Package {
+    name: "golden_cli"
+    caps: [.Env, .Fs, .Stdio]
+    entry: "golden_cli.main"
+}

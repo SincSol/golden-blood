@@ -8,3 +8,4 @@
 - Add an offline adapter conformance scenario with two owner generations. ([#40](https://github.com/SincSol/golden-blood/issues/40))
 - Reject duplicate service providers and recheck authorization for every dispatch. ([#49](https://github.com/SincSol/golden-blood/issues/49))
 - Validate adapter metadata, unique bootstrap ownership and asset receipts. ([#47](https://github.com/SincSol/golden-blood/issues/47))
+- Add a noninteractive desktop counter starter with a frozen dependency graph and overwrite protection. ([#33](https://github.com/SincSol/golden-blood/issues/33))

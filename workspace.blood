@@ -1,4 +1,4 @@
 Workspace {
     toolchain: "0.0.30"
-    members: ["bench/toolchain/permission", "bench/toolchain/probe", "pkg/golden", "examples/portable", "adapters/contract", "examples/counter/logic", "examples/counter/headless", "adapters/contract/tests", "adapters/contract/providers", "adapters/contract/manifest"]
+    members: ["bench/toolchain/permission", "bench/toolchain/probe", "pkg/golden", "examples/portable", "adapters/contract", "examples/counter/logic", "examples/counter/headless", "adapters/contract/tests", "adapters/contract/providers", "adapters/contract/manifest", "apps/golden-cli"]
 }
