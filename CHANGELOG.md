@@ -12,3 +12,4 @@
 - Choose a narrow presentation check with full fallback and structured JSON scope. ([#36](https://github.com/SincSol/golden-blood/issues/36))
 - Diagnose compiler, SDK, renderer and native asset failures before desktop startup. ([#35](https://github.com/SincSol/golden-blood/issues/35))
 - Share one target resolver across new, doctor and the fixed development build. ([#48](https://github.com/SincSol/golden-blood/issues/48))
+- Run the pinned counter entry offline and propagate its exit status. ([#34](https://github.com/SincSol/golden-blood/issues/34))

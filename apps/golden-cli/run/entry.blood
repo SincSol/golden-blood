@@ -1,0 +1,32 @@
+namespace golden_cli
+
+/// Only run the generated desktop entry. Do not pass user input to a shell.
+pub fn run_selected(args: [str]) -> Report needs { std.sys.Env, std.sys.Process, std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed } {
+    let selected = parse_selection(args)
+    let verdict = preflight(selected)?
+    if verdict.status != 0u8 { return verdict }
+    let cmd = std.sys.command("blood")
+    for arg in ["run", "--dev", "--frozen", "--offline", "counter.desktop.main"] {
+        std.sys.arg(mut cmd, arg.clone())
+    }
+    cmd.stdout = .Inherit
+    cmd.stderr = .Inherit
+    for arg in args {
+        if arg == "--json" { cmd.stdout = .Null; cmd.stderr = .Null }
+    }
+    let child = std.sys.Process.run_status(cmd)?
+    if child.status is .Code { code } {
+        if code == 0u8 { return report("GB000", "Counter exited.", "No action required.", code) }
+        return report("GB231", "Development entry failed.", "Check blood pkg fetch and retry without --json.", code)
+    }
+    report("GB232", "Development entry interrupted.", "Check the host and retry.", 1u8)
+}
+
+test "reject an unqualified target before looking for a manifest" {
+    provide { std.sys.Host } {
+        let unsupported = run_selected(["run", "--target", "ios"])?
+        assert unsupported.code == "GB202"
+        assert unsupported.status == 2u8
+    }
+}

@@ -82,3 +82,15 @@ Run `blood test apps/golden-cli/doctor/inspect_tests.blood`. This checks install
 The [starter resolver](../apps/golden-cli/targets/resolve.blood) allows the pinned Blood 0.0.30 desktop recipe without plugins. New can create this source on any desktop. Doctor and build additionally require the selected desktop and available SDK. No plugin recipe is qualified. Foreign SDK selection returns GB206. Missing combinations return GB202 with the same alternative for new, doctor and build.
 
 For the generated counter, use `golden build --dev --json` after fetching the locked graph. This preview requires the exact generated configuration and fixed entry. It does not parse custom TOML, package a release or qualify an adapter. Run `python3 -B apps/golden-cli/targets/test_resolver.py ./golden` for all twelve refusals without a compiler. Repeat against the complete build command in M8-01.
+
+## Run the generated entry
+
+With golden on PATH and GOLDEN_HOME set to the trusted bundle, use these three commands from a development directory on Linux.
+
+```sh
+golden new example --ui blood-ui --target linux
+(cd example && blood pkg fetch)
+(cd example && golden run --json)
+```
+
+The [entry](../apps/golden-cli/run/entry.blood) checks the host, generated config and compiler before running the locked program in offline development mode. No custom command can be supplied. Omit --json for child diagnostics. GB231 preserves the normal child failure status. GB232 reports an interrupted run. Local macOS compilation passed but the display service failed to open and returned status 2. That checks failure propagation only. [Linux CI](../.github/workflows/counter-app.yml) requires a nonuniform visible window and a clean owner-driven close.
