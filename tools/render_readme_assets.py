@@ -8,7 +8,7 @@ Outputs are repository-local; no network, external images, or font downloads.
 from pathlib import Path
 import math
 import os
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'docs' / 'assets'
@@ -44,90 +44,107 @@ def down(draw, x, y0, y1):
     line(draw, [(x-4, y1-6), (x, y1), (x+4, y1-6)], '#7a7362')
 
 
-def droplet(cx, cy, scale=1):
-    segments = [((0,-110),(18,-71),(93,-8),(93,40)),
-                ((93,40),(93,92),(50,125),(0,125)),
-                ((0,125),(-50,125),(-93,92),(-93,40)),
-                ((-93,40),(-93,-8),(-18,-71),(0,-110))]
-    pts=[]
-    for a,b,c,d in segments:
-        for k in range(41):
-            t=k/40
-            x=(1-t)**3*a[0]+3*(1-t)**2*t*b[0]+3*(1-t)*t*t*c[0]+t**3*d[0]
-            y=(1-t)**3*a[1]+3*(1-t)**2*t*b[1]+3*(1-t)*t*t*c[1]+t**3*d[1]
-            pts.append((int((cx+x*scale)*S),int((cy+y*scale)*S)))
-    return pts
+# Hand-drawn 5 x 7 glyphs keep the wordmark independent of external pixel fonts.
+GLYPHS = {
+    'G': ['01110','10001','10000','10111','10001','10001','01110'],
+    'O': ['01110','10001','10001','10001','10001','10001','01110'],
+    'L': ['10000','10000','10000','10000','10000','10000','11111'],
+    'D': ['11110','10001','10001','10001','10001','10001','11110'],
+    'E': ['11111','10000','10000','11110','10000','10000','11111'],
+    'N': ['10001','11001','11001','10101','10011','10011','10001'],
+    'B': ['11110','10001','10001','11110','10001','10001','11110'],
+}
+
+
+def pixel_title(draw, xy, text, cell, color):
+    x, y = xy
+    for char in text:
+        for row, bits in enumerate(GLYPHS[char]):
+            for col, bit in enumerate(bits):
+                if bit == '1':
+                    left, top = x + col * cell, y + row * cell
+                    draw.rectangle((left, top, left + cell - 1, top + cell - 1), fill=color)
+        x += cell * 6
+
+
+def drop_sprite():
+    """A hollow, faceted droplet on a literal pixel grid; shared by GIF and SVG."""
+    sprite = Image.new('RGBA', (48, 64))
+    mask = Image.new('L', sprite.size)
+    d = ImageDraw.Draw(mask)
+    d.polygon([(23,2),(27,11),(33,20),(41,31),(45,40),(45,49),
+               (41,56),(34,60),(27,62),(19,62),(11,60),(4,56),
+               (1,49),(1,40),(5,31),(13,20),(19,11)], fill=255)
+    d.polygon([(23,19),(27,27),(32,34),(37,42),(37,48),(34,52),
+               (29,55),(18,55),(12,52),(9,48),(9,42),(14,34),(19,27)], fill=0)
+    palette = ['#946019','#c98a23','#f0bc42','#ffe8a0','#fff3c4',
+               '#e8b13d','#b97a1b','#d89b2a','#f6cb60','#a56b18']
+    bands = [0,4,9,14,19,23,27,32,38,43,48]
+    for y in range(64):
+        for x in range(48):
+            if mask.getpixel((x,y)):
+                index = next(i for i in range(10) if bands[i] <= x < bands[i+1])
+                # Small stepped highlights and shadow facets give the gold depth.
+                if y > 56 and x < 27:
+                    index = min(index + 1, 4)
+                sprite.putpixel((x,y), (*tuple(bytes.fromhex(palette[index][1:])),255))
+    return sprite
 
 
 def hero():
-    w,h=1200,460
-    base=Image.new('RGB',(w*S,h*S),BG)
-    d=ImageDraw.Draw(base)
-    # Quiet drafting grid behind the orbital symbol.
-    for x in range(660,1200,32):
-        line(d,[(x,40),(x,384)],'#201c14')
-    for y in range(48,384,32):
-        line(d,[(660,y),(1168,y)],'#201c14')
-    rect(d,(56,38,265,67),'#272115','#4d3c1d',14)
-    txt(d,(72,45),'FOUNDATIONS / 01',12,GOLD,mono=True)
-    txt(d,(56,99),'Golden',77,TEXT,bold=True)
-    txt(d,(56,183),'Blood',77,GOLD,bold=True)
-    txt(d,(60,293),'Your UI. Our foundation.',25,TEXT)
-    txt(d,(60,337),'THE APPLICATION FRAMEWORK FOR BLOOD',12,MUTED,mono=True)
-    cx,cy=923,207
-    glow=Image.new('RGB',base.size,0)
-    gd=ImageDraw.Draw(glow)
-    gd.ellipse(((cx-112)*S,(cy-92)*S,(cx+112)*S,(cy+120)*S),fill='#3b2c0d')
-    glow=glow.filter(ImageFilter.GaussianBlur(50*S))
-    from PIL import ImageChops
-    base=ImageChops.add(base,glow)
-    d=ImageDraw.Draw(base)
-    for r in [142,179]:
-        d.ellipse(((cx-r)*S,(cy-r)*S,(cx+r)*S,(cy+r)*S),outline='#4b3b1e',width=S)
-    # Original open-centred drop; a metallic gradient is clipped to its silhouette.
-    mask=Image.new('L',base.size,0)
-    md=ImageDraw.Draw(mask)
-    md.polygon(droplet(cx,cy,.88),fill=255)
-    md.polygon(droplet(cx,cy+12,.57),fill=0)
-    grad=Image.new('RGB',base.size)
-    gd=ImageDraw.Draw(grad)
-    stops=[(0,(110,64,13)),(.20,(244,184,56)),(.43,(255,235,170)),(.55,(177,111,22)),(.77,(245,194,79)),(1,(118,72,18))]
-    for x in range(w*S):
-        u=max(0,min(1,(x/S-(cx-94))/188))
-        for (a,ca),(b,cb) in zip(stops,stops[1:]):
-            if a<=u<=b:
-                v=(u-a)/(b-a)
-                color=tuple(round(ca[i]*(1-v)+cb[i]*v) for i in range(3))
-                break
-        gd.line((x,0,x,h*S),fill=color)
-    base.paste(grad,(0,0),mask)
-    d=ImageDraw.Draw(base)
-    d.line(droplet(cx,cy,.88),fill='#ffe9ac',width=S)
-    txt(d,(898,211),'GB',19,GOLD,bold=True)
-    line(d,[(56,392),(1144,392)],'#493a21')
-    txt(d,(58,416),'SIX TARGETS. ONE FOUNDATION.',11,MUTED,mono=True)
-    txt(d,(565,412),'macOS   /   Windows   /   Linux   /   Web   /   iOS   /   Android',14,TEXT)
+    w, h = 1200, 460
+    # Draw all decorative geometry at quarter size, then scale without smoothing.
+    art = Image.new('RGB', (w//4,h//4), BG)
+    d = ImageDraw.Draw(art)
+    cx, cy = 230, 51
+    for x in range(164,293,8):
+        d.line((x,8,x,95),fill='#201c14')
+    for y in range(11,96,8):
+        d.line((164,y,292,y),fill='#201c14')
+    for radius, color in [(43,'#342b19'),(34,'#46371c')]:
+        d.ellipse((cx-radius,cy-radius,cx+radius,cy+radius),outline=color)
+    # Pixel corner brackets frame the emblem without filling its open centre.
+    for x, y, sx, sy in [(180,8,1,1),(280,8,-1,1),(180,94,1,-1),(280,94,-1,-1)]:
+        d.line([(x+5*sx,y),(x,y),(x,y+5*sy)],fill='#725624')
+    sprite = drop_sprite()
+    art.paste(sprite,(cx-23,cy-29),sprite)
+    for x,y in [(186,28),(270,72),(258,14),(193,78)]:
+        d.point((x,y),fill='#92703a')
+    base = art.resize((w,h),Image.Resampling.NEAREST)
+    d = ImageDraw.Draw(base)
+    pixel_title(d,(60,104),'GOLDEN',10,TEXT)
+    pixel_title(d,(60,196),'BLOOD',10,GOLD)
+    # Supporting typography stays readable at GitHub's narrower content width.
+    overlay = Image.new('RGBA',(w*S,h*S))
+    od = ImageDraw.Draw(overlay)
+    rect(od,(60,38,274,68),'#272115','#5c4620',0)
+    txt(od,(73,45),'FOUNDATIONS / 01',12,GOLD,mono=True)
+    txt(od,(60,295),'Your UI. Our foundation.',25,TEXT)
+    txt(od,(60,338),'THE APPLICATION FRAMEWORK FOR BLOOD',12,MUTED,mono=True)
+    line(od,[(60,392),(1140,392)],'#493a21')
+    txt(od,(60,415),'SIX TARGETS. ONE FOUNDATION.',11,MUTED,mono=True)
+    txt(od,(565,411),'macOS   /   Windows   /   Linux   /   Web   /   iOS   /   Android',14,TEXT)
+    overlay = overlay.resize((w,h),Image.Resampling.LANCZOS)
+    base.paste(overlay,(0,0),overlay)
 
     def frame(i):
-        im=base.copy()
-        d=ImageDraw.Draw(im)
-        phase=i/72*2*math.pi
-        for radius,offset in [(142,0),(179,math.pi)]:
-            for j in range(26):
-                a=phase+offset-j*.014
-                x=cx+radius*math.cos(a)
-                y=cy+radius*math.sin(a)
-                k=(1-j/26)
-                color=tuple(int(v) for v in (75+165*k,58+130*k,30+74*k))
-                rr=1.4+1.3*k
-                d.ellipse(((x-rr)*S,(y-rr)*S,(x+rr)*S,(y+rr)*S),fill=color)
-        return im.resize((w,h),Image.Resampling.LANCZOS)
+        im = base.copy()
+        d = ImageDraw.Draw(im)
+        phase = i/72*2*math.pi
+        for radius,offset in [(34,0),(43,math.pi)]:
+            for j in range(10, -1, -1):
+                angle = phase + offset - j*.045
+                x = round(cx + radius*math.cos(angle))*4
+                y = round(cy + radius*math.sin(angle))*4
+                color = ['#fff0b1','#eec45a','#b48832','#715421'][min(j//3,3)]
+                d.rectangle((x,y,x+3,y+3),fill=color)
+        return im
 
-    frames=[frame(i) for i in range(72)]
+    frames = [frame(i) for i in range(72)]
     frames[0].save(OUT/'golden-blood-hero.png',optimize=True)
-    # Shared palette avoids flicker. The six-second loop has no flashing or text motion.
-    palette=frames[0].quantize(colors=128)
-    frames=[f.quantize(palette=palette,dither=Image.Dither.NONE) for f in frames]
+    # Shared palette and fixed text prevent flicker. Only orbital pixels move.
+    palette = frames[0].quantize(colors=128)
+    frames = [f.quantize(palette=palette,dither=Image.Dither.NONE) for f in frames]
     frames[0].save(OUT/'golden-blood-hero.gif',save_all=True,append_images=frames[1:],
                    duration=80,loop=0,optimize=True,disposal=1)
 
@@ -168,11 +185,24 @@ def architecture():
 
 
 def mark():
-    (OUT/'golden-mark.svg').write_text('''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-labelledby="title">
-<title id="title">Golden Blood droplet mark</title>
-<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9ac"/><stop offset=".48" stop-color="#f0bc42"/><stop offset="1" stop-color="#9f6415"/></linearGradient></defs>
-<path fill="url(#gold)" fill-rule="evenodd" d="M120 15C138 54 213 117 213 165C213 217 170 250 120 250C70 250 27 217 27 165C27 117 102 54 120 15ZM120 78C108 105 60 145 60 176C60 210 88 231 120 231C152 231 180 210 180 176C180 145 132 105 120 78Z"/>
-</svg>\n''')
+    sprite = drop_sprite()
+    rows = []
+    # Merge adjacent pixels into horizontal runs to keep the SVG compact.
+    for y in range(sprite.height):
+        x = 0
+        while x < sprite.width:
+            color = sprite.getpixel((x,y))
+            start = x
+            while x < sprite.width and sprite.getpixel((x,y)) == color:
+                x += 1
+            if color[3]:
+                fill = '#%02x%02x%02x' % color[:3]
+                rows.append(f'<path fill="{fill}" d="M{start} {y}h{x-start}v1H{start}z"/>')
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" '
+           'shape-rendering="crispEdges" role="img" aria-labelledby="title">\n'
+           '<title id="title">Golden Blood pixel droplet mark</title>\n'
+           + '\n'.join(rows) + '\n</svg>\n')
+    (OUT/'golden-mark.svg').write_text(svg)
 
 
 if __name__=='__main__':

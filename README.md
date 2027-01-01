@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/golden-blood-hero.gif" alt="Golden Blood — Your UI. Our foundation. An application framework for Blood targeting desktop, web and mobile. A golden droplet surrounded by slowly orbiting light." width="1200">
+<img src="docs/assets/golden-blood-hero.gif" alt="Golden Blood — Your UI. Our foundation. An application framework for Blood targeting desktop, web and mobile. A hollow pixel-art golden droplet surrounded by orbiting gold pixels." width="1200">
 
 # Golden Blood
 
@@ -11,7 +11,7 @@ Choose your UI library. Share your app logic. Build toward six platforms.
 
 [Vision](#why-golden-blood) · [Architecture](#how-it-fits-together) · [Performance](#performance-is-a-budget-not-a-slogan) · [Roadmap](#roadmap) · [Contribute](#get-involved)
 
-**FOUNDATIONS** &nbsp; / &nbsp; **IN DEVELOPMENT** &nbsp; / &nbsp; **BY [SINCSOL](https://github.com/SincSol)**
+[![Stage: foundations](https://img.shields.io/badge/stage-foundations-f0bc42?style=flat-square&labelColor=272115)](https://github.com/SincSol/golden-blood/milestones) [![Language: Blood](https://img.shields.io/badge/language-Blood-f0bc42?style=flat-square&labelColor=272115)](https://github.com/anomalyco/blood) [![Targets: six planned](https://img.shields.io/badge/targets-six_planned-f0bc42?style=flat-square&labelColor=272115)](#six-target-families-explicit-support) [![Contributions: welcome](https://img.shields.io/badge/contributions-welcome-f0bc42?style=flat-square&labelColor=272115)](#get-involved) [![GitHub stars](https://img.shields.io/github/stars/SincSol/golden-blood?style=flat-square&labelColor=272115&color=f0bc42)](https://github.com/SincSol/golden-blood/stargazers)
 
 <sub>[Static header / no animation](docs/assets/golden-blood-hero.png)</sub>
 
