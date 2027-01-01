@@ -98,3 +98,7 @@ The [entry](../apps/golden-cli/run/entry.blood) checks the host, generated confi
 ## Linux counter after idle
 
 Use the desktop recipe above with a Linux target. Check `golden doctor --json` before launching. GB223 points to missing wgpu-native files. See [Linux input checks](../adapters/blood_ui/linux/) for the isolated display test.
+
+## Bounded background work
+
+See [worker admission](../pkg/golden/work/) and the portable cancellation example. A Busy result means admission failed. Wait for a terminal drain before retrying.

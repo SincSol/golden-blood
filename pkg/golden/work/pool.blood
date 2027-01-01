@@ -1,0 +1,121 @@
+namespace golden.work
+
+/// Owner-thread broker. Jobs and results are fixed-size values, never borrowed pointers.
+@derive(Copy)
+pub struct Job { id: u64, input: u64 }
+
+@derive(Copy)
+pub enum Result { Value(u64), Cancelled }
+
+@derive(Copy)
+pub struct Terminal { id: u64, result: Result }
+
+@derive(Copy)
+pub enum Admission { Accepted(u64), Busy, Exhausted }
+
+@derive(Copy)
+pub enum Signal { Wake, Buffered, Stale }
+
+@derive(Copy)
+struct Running { job: Job, cancelled: bool }
+
+pub struct Pool {
+    priv next: u64,
+    priv width: u64,
+    priv waiting: Vec<Job>,
+    priv live: Vec<Running>,
+    priv results: Vec<Terminal>,
+}
+
+pub fn pool(cores: u64) -> Pool {
+    Pool { next: 1u64, width: if cores > 4u64 { 4u64 } else { cores },
+        waiting: [], live: [], results: [] }
+}
+
+pub fn active(p: Pool) -> u64 { p.live.len() }
+pub fn reserved(p: Pool) -> u64 { active(p) + p.waiting.len() + p.results.len() }
+pub fn pending(p: Pool) -> u64 { p.results.len() }
+
+pub fn admit(mut p: Pool, input: u64) -> Admission {
+    if p.width == 0u64 || reserved(p) >= 128u64 { return .Busy }
+    if p.next == std.u64.MAX { return .Exhausted }
+    let id = p.next
+    p.next += 1u64
+    p.waiting.push(Job { id: id, input: input })
+    .Accepted(id)
+}
+
+/// Transfer to the next host execution slot. None means stop, never poll.
+pub fn take(mut p: Pool) -> Option<Job> {
+    if p.waiting.len() == 0u64 || active(p) >= p.width { return .None }
+    let job = try { p.waiting.remove(0u64)? } catch { std.NotFound { .. } => return .None }
+    p.live.push(Running { job: job, cancelled: false })
+    .Some(job)
+}
+
+priv fn publish(mut p: Pool, id: u64, result: Result) -> Signal {
+    let empty = pending(p) == 0u64
+    p.results.push(Terminal { id: id, result: result })
+    if empty { .Wake } else { .Buffered }
+}
+
+/// Keep a cancelled worker charged until the host acknowledges retirement.
+pub fn cancel(mut p: Pool, id: u64) -> Signal {
+    let i = 0u64
+    while i < p.waiting.len() {
+        if p.waiting[i].id == id {
+            let _ = try { p.waiting.remove(i)? } catch { std.NotFound { .. } => return .Stale }
+            return publish(mut p, id, .Cancelled)
+        }
+        i += 1u64
+    }
+    i = 0u64
+    while i < active(p) {
+        if p.live[i].job.id == id && !p.live[i].cancelled {
+            p.live[i].cancelled = true
+            return .Buffered
+        }
+        i += 1u64
+    }
+    .Stale
+}
+
+pub fn finish(mut p: Pool, id: u64, output: u64) -> Signal {
+    let i = 0u64
+    while i < active(p) {
+        if p.live[i].job.id == id {
+            let slot = try { p.live.remove(i)? } catch { std.NotFound { .. } => return .Stale }
+            if slot.cancelled { return publish(mut p, id, .Cancelled) }
+            return publish(mut p, id, .Value(output))
+        }
+        i += 1u64
+    }
+    .Stale
+}
+
+pub fn receive(mut p: Pool) -> Option<Terminal> {
+    if pending(p) == 0u64 { return .None }
+    .Some(try { p.results.remove(0u64)? } catch { std.NotFound { .. } => return .None })
+}
+
+pub fn retained_bytes(p: Pool) -> u64 {
+    std.mem.size_of<Pool>() + p.waiting.cap() * std.mem.size_of<Job>() +
+        p.live.cap() * std.mem.size_of<Running>() + p.results.cap() * std.mem.size_of<Terminal>()
+}
+
+/// Run one batch on a background dispatcher. The calling thread may execute jobs.
+pub fn batch(mut p: Pool, execute: |u64| -> u64 from {}) -> Signal needs { std.tasks.Tasks } {
+    let jobs: Vec<Job> = []
+    loop {
+        if take(mut p) is .Some(job) { jobs.push(job) } else { break }
+    }
+    if jobs.len() == 0u64 { return .Buffered }
+    let inputs: Vec<u64> = []
+    for job in jobs { inputs.push(job.input) }
+    let outputs = std.tasks.par_map(inputs, execute)
+    let signal = Signal.Buffered
+    for i in 0u64..jobs.len() {
+        if finish(mut p, jobs[i].id, outputs[i]) is .Wake { signal = .Wake }
+    }
+    signal
+}
