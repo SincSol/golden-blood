@@ -52,6 +52,7 @@ jobs:
         env:
           BLOOD_CACHE_DIR: ${{ runner.temp }}/blood-store
       - run: python3 -B bench/edit/test_fixture.py
+      - run: python3 -B bench/hosts/test_compatibility.py
       - run: python3 -B bench/grants/probe.py
       - name: Replay offline webview permission traces
         run: python3 -B bench/bridge/probe.py
