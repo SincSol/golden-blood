@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "1,470",
+  "message": "1,548",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -11,6 +11,7 @@
     "bench/edit/measure.py": 85,
     "bench/edit/test_fixture.py": 26,
     "bench/grants/probe.py": 109,
+    "bench/hosts/android/check.py": 78,
     "bench/hosts/build.py": 56,
     "bench/hosts/ios/check.py": 62,
     "bench/hosts/ios/trace.py": 67,
