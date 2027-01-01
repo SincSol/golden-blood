@@ -30,6 +30,9 @@ pub fn probe() -> i32 {
     if !(golden.providers.register(mut registry, [tray], .Tray) is .Selected(_)) { return 18 }
     if !(golden.providers.register(mut registry, [tray], .Tray) is .Duplicate) { return 19 }
     if !(golden.providers.dispatch(registry, .Tray, { _ => false }, { _, _ => {} }) is .Denied) { return 20 }
+    let manifest = golden.recipe.Manifest { schema: 2u32, contract: 1u32,
+        id: "demo", version: "1.0.0", revision: "", compilers: [], recipes: [] }
+    if !(golden.recipe.validate(manifest) is .Schema) { return 21 }
     42
 }
 

@@ -1,0 +1,4 @@
+Package {
+    name: "golden.recipe"
+    caps: []
+}
