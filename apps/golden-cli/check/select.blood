@@ -1,0 +1,46 @@
+namespace golden_cli
+
+@derive(Copy)
+pub enum Scope { Presentation, Workspace }
+
+/// Only an existing leaf with no downstream packages can stay narrow.
+/// Unknown paths are data. Never forward them as compiler options.
+pub fn check_scope(args: [str]) -> Scope {
+    let leaf = false
+    for i in 1u64..args.len() {
+        if args[i] == "--json" { continue }
+        if args[i] != "presentation/main.blood" { return .Workspace }
+        leaf = true
+    }
+    if leaf { .Presentation } else { .Workspace }
+}
+
+pub fn check_changes(args: [str]) -> Report needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let narrow = check_scope(args) is .Presentation && std.sys.Fs.exists("presentation/main.blood")?
+    let cmd = std.sys.command("blood")
+    std.sys.arg(mut cmd, "check")
+    std.sys.arg(mut cmd, "--frozen")
+    if narrow { std.sys.arg(mut cmd, "presentation/main.blood") }
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    let result = try { std.sys.Process.run_status(cmd)? } catch {
+        std.sys.IoError { .. } => return report("GB210", "Cannot start Blood.", "Install Blood 0.0.30 on PATH.", 4u8),
+    }
+    let what = if narrow { "presentation/main.blood" } else { "workspace" }
+    let retry = if narrow { "blood check --frozen presentation/main.blood" } else { "blood check --frozen" }
+    let response = if result.status is .Code { code: 0u8 } {
+        report("GB000", "Checked $what.", "No changes required.", 0u8)
+    } else {
+        report("GB211", "Check failed for $what.", "Run $retry for diagnostics.", 1u8)
+    }
+    response.selection = what
+    response
+}
+
+test "broaden unknown and shared changes even when the presentation also changed" {
+    assert check_scope(["check", "presentation/main.blood", "--json"]) is .Presentation
+    assert check_scope(["check"]) is .Workspace
+    assert check_scope(["check", "presentation/main.blood", "logic/count.blood"]) is .Workspace
+    assert check_scope(["check", "--help"]) is .Workspace
+    assert check_scope(["check", "presentation/package.blood"]) is .Workspace
+}

@@ -9,3 +9,4 @@
 - Reject duplicate service providers and recheck authorization for every dispatch. ([#49](https://github.com/SincSol/golden-blood/issues/49))
 - Validate adapter metadata, unique bootstrap ownership and asset receipts. ([#47](https://github.com/SincSol/golden-blood/issues/47))
 - Add a noninteractive desktop counter starter with a frozen dependency graph and overwrite protection. ([#33](https://github.com/SincSol/golden-blood/issues/33))
+- Choose a narrow presentation check with full fallback and structured JSON scope. ([#36](https://github.com/SincSol/golden-blood/issues/36))

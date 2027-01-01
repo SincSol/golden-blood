@@ -1,7 +1,7 @@
 namespace golden_cli
 
 @derive(std.Json)
-pub struct Report { code: str, message: str, fix: str, status: u8 }
+pub struct Report { code: str, message: str, fix: str, status: u8, selection: str = "" }
 
 pub fn report(code: str, message: str, fix: str, status: u8) -> Report {
     Report { code: code.clone(), message: message.clone(), fix: fix.clone(), status }
@@ -12,9 +12,11 @@ pub fn usage() -> Report {
         "Use golden new DIR --ui blood-ui --target linux [--json].", 2u8)
 }
 
-pub fn execute(args: [str]) -> Report needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    if args.len() == 0u64 || args[0u64] != "new" { return usage() }
-    create(args)?
+pub fn execute(args: [str]) -> Report needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    if args.len() == 0u64 { return usage() }
+    if args[0u64] == "check" { return check_changes(args)? }
+    if args[0u64] == "new" { return create(args)? }
+    usage()
 }
 
 pub fn main() -> u8 {
