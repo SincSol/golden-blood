@@ -1,0 +1,4 @@
+{"lane":"bare","pair":0,"target":"macos","workload":"small-leaf","compiler":"synthetic","command":"check","phase":"warm","profile":false,"exit":0,"flags":[],"revision":"B","elapsed_ns":200000000}
+{"lane":"attached","pair":0,"target":"macos","workload":"small-leaf","compiler":"synthetic","command":"check","phase":"warm","profile":false,"exit":0,"flags":[],"revision":"B","elapsed_ns":280000000}
+{"lane":"attached","pair":1,"target":"macos","workload":"small-leaf","compiler":"synthetic","command":"check","phase":"warm","profile":false,"exit":0,"flags":[],"revision":"A","elapsed_ns":310000000}
+{"lane":"bare","pair":1,"target":"macos","workload":"small-leaf","compiler":"synthetic","command":"check","phase":"warm","profile":false,"exit":0,"flags":[],"revision":"A","elapsed_ns":300000000}
