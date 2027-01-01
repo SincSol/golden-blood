@@ -49,3 +49,17 @@ assert.throws(() => attach(page, { exports: {} }, size, release), /GB621/)
 assert.equal(releases, 3)
 page.verify(false)
 console.log('zrowui visibility, restore and detached completion trace passed')
+
+const occupied = attach(page, instance, size, release)
+const before = calls.length
+assert.throws(() => attach(page, instance, size, release), /GB611/)
+assert.equal(calls.length, before, 'a duplicate must not reinitialize the live instance')
+assert.equal(occupied.wake(), false)
+occupied.close()
+const broken = { exports: { ...instance.exports, zrowui_wasm_init() { return -1 } } }
+assert.throws(() => attach(page, broken, size, release), /GB622/)
+page.verify(false)
+assert.equal(page.frames.size, 0)
+assert.equal(releases, 6)
+assert.equal(occupied.pointer(1, 2, 3, 0, 0), false)
+assert.equal(occupied.resize(1, 1, 1), false)
