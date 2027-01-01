@@ -1,0 +1,88 @@
+namespace zloop_probe
+
+priv struct Model {
+    system_events: u32 = 0u32
+    answers: u32 = 0u32
+}
+
+impl zrowui_ui.Windows<u32, u32> for Model {
+    fn windows(_s: Model) -> Vec<zrowui_ui.Window<u32>> { [] }
+    fn view(mut _s: Model, _id: u32, _screen: zrowui_host.Screen) -> zrowui_ui.View<u32> {
+        zrowui_ui.spacer<u32>(0.0f32)
+    }
+    fn closed(mut _s: Model, _id: u32, mut _d: zrowui_ui.WindowDesk<u32>) {}
+    fn system(mut s: Model, move e: zrowui_host.SystemEvent, mut _d: zrowui_ui.WindowDesk<u32>) {
+        if e is .Active { s.system_events += 1u32 }
+    }
+    fn update(mut s: Model, from: Option<u32>, move msg: u32, move _e: zrowui_ui.UiEvent, mut _d: zrowui_ui.WindowDesk<u32>) {
+        if from.is_none() && msg == 42u32 { s.answers += 1u32 }
+    }
+    fn tray(s: Model) -> Option<zrowui_ui.TrayLook<u32>> {
+        if s.answers != 0u32 { return .None }
+        let icon = zrowui_services.TrayIcon.rgba(1u32, 1u32, [0u8, 0u8, 0u8, 0u8], false)
+        .Some(zrowui_ui.TrayLook.new<u32>(move icon, "Probe"))
+    }
+}
+
+priv struct Host {
+    live: bool = false
+    opens: u32 = 0u32
+    closes: u32 = 0u32
+}
+
+priv fn turn(mut set: zrowui_ui.WindowSet<Model, u32, u32>, mut host: Host) needs { zrowui_ui.Headless } {
+    let _ = set.turn(mut host,
+        { mut h, icon => {
+            if h.live && icon.is_none() { h.closes += 1u32 }
+            if !h.live && icon.is_some() { h.opens += 1u32 }
+            h.live = icon.is_some()
+            h.live
+        } },
+        { mut _h, move _w, mut _session => .Err(.Failed) },
+        { mut _h, move window => window.end().close() },
+        { mut _h, mut _window => () },
+        { mut _h, mut _window, _dirty => .None })
+}
+
+priv layer Observe(total: std.sync.Shared<std.sync.Atomic<u64>>): zrowui_lane.LoopWake {
+    fn wake() { total.with(|v: std.sync.Atomic<u64>| { let _ = v.fetch_add(1u64, .AcqRel) }) }
+}
+
+priv fn exercise(wakes: std.sync.Shared<std.sync.Atomic<u64>>) -> u8 needs { zrowui_ui.Headless } {
+    let screen = zrowui_host.Screen.of_size(160.0f32, 90.0f32)
+    let set = zrowui_ui.WindowSet.new<Model, u32, u32>(Model {}, zrowui_host.Desk.new(screen))
+    defer set.into_open().drain_with { move window => window.end().close() }
+    let host = Host {}
+    turn(mut set, mut host)
+    set.tell(.Active)
+    turn(mut set, mut host)
+    if set.states[0].system_events != 1u32 || set.states[0].answers != 0u32 { return 11 }
+    if !host.live || host.opens != 1u32 { return 12 }
+    provide { Observe(wakes) } {
+        let queue: zrowui_lane.Lane<u32, u32> = zrowui_lane.Lane.new()
+        defer queue.close()
+        let desk = queue.desk()
+        defer desk.close()
+        let .Some(worker) = zrowui_lane.LaneWorker.at(queue.port) else { return 13 }
+        defer worker.close()
+        if !desk.send(41u32) || worker.next_quiet() != .Some(41u32) { return 14 }
+        worker.answer(42u32)
+        for result in desk.poll() { set.take(.None, result, zrowui_ui.UiEvent.empty()) }
+        turn(mut set, mut host)
+        if set.states[0].answers != 1u32 || !desk.poll().is_empty() { return 15 }
+        if host.live || host.opens != 1u32 || host.closes != 1u32 { return 16 }
+        queue.stop()
+        if desk.send(43u32) || !worker.stopping() { return 17 }
+    }
+    if wakes.with(|v: std.sync.Atomic<u64>| v.load(.Acquire)) != 1u64 { return 18 }
+    0
+}
+
+pub fn main() -> u8 {
+    provide { zrowui_ui.Headless } {
+        let observed = std.sync.Shared.new(std.sync.Atomic.new(0u64))
+        let code = exercise(observed)
+        std.sync.Shared.release_atomic(move observed)
+        code
+    }
+}

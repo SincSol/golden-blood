@@ -1,0 +1,51 @@
+namespace zlane_probe
+
+priv layer Count(signal: std.sync.Shared<std.sync.Atomic<u64>>): zrowui_lane.LoopWake {
+    fn wake() { signal.with(|a: std.sync.Atomic<u64>| { let _ = a.fetch_add(1u64, .AcqRel) }) }
+}
+
+priv fn finish(port: std.sync.Channel<zrowui_lane.LaneWorker<u32, u32>>, guarded: bool) -> bool needs { zrowui_lane.LoopWake } {
+    let .Some(worker) = zrowui_lane.LaneWorker.at(port) else { return false }
+    defer worker.close()
+    if worker.next_quiet() is .Some(request) {
+        if !worker.stopping() || request != 41u32 { return false }
+        if guarded { return true }
+        worker.answer(request + 1u32)
+        return true
+    }
+    false
+}
+
+priv fn attempt(guarded: bool, signals: std.sync.Shared<std.sync.Atomic<u64>>) -> bool needs { std.tasks.Tasks } {
+    let lane: zrowui_lane.Lane<u32, u32> = zrowui_lane.Lane.new()
+    defer lane.close()
+    let client = lane.desk()
+    defer client.close()
+    if !client.send(41u32) { return false }
+    lane.stop()
+    if client.send(43u32) { return false }
+    let port = lane.port
+    let handled = false
+    provide { Count(signals) } {
+        scope {
+            let job = fork { finish(port, guarded) }
+            handled = job.join_ok()
+        }
+    }
+    if !handled { return false }
+    let n = signals.with(|a: std.sync.Atomic<u64>| a.load(.Acquire))
+    let replies = client.poll()
+    if guarded { replies.is_empty() && n == 0u64 } else { replies == [42u32] && n == 1u64 }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        for guard in [false, true] {
+            let signals = std.sync.Shared.new(std.sync.Atomic.new(0u64))
+            let ok = attempt(guard, signals)
+            std.sync.Shared.release_atomic(move signals)
+            if !ok { return if guard { 22 } else { 21 } }
+        }
+        0
+    }
+}
