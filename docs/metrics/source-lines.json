@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "6,118",
+  "message": "6,156",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
   "description": "Nonblank tracked source lines, including comments and tests.",
   "files": {
+    "adapters/blood_ui/android/route.blood": 37,
     "adapters/blood_ui/desktop.blood": 17,
     "adapters/blood_ui/ios/scene.blood": 30,
     "adapters/blood_ui/linux/preflight.py": 15,
@@ -97,7 +98,7 @@
     "examples/counter/raktui/model.blood": 14,
     "examples/counter/web/view.blood": 16,
     "examples/portable/main.blood": 5,
-    "examples/portable/probe.blood": 45,
+    "examples/portable/probe.blood": 46,
     "examples/probes/blood_ui/main.blood": 85,
     "examples/probes/blood_ui/worker.c": 53,
     "examples/probes/counter.blood": 16,
