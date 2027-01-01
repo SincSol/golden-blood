@@ -1,0 +1,5 @@
+Package {
+    name: "bare_probe"
+    caps: [.Stdio, .Scheduler]
+    entry: "bare_probe.main"
+}

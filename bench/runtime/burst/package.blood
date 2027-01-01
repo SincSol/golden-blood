@@ -1,0 +1,6 @@
+Package {
+    name: "burst_probe"
+    caps: [.Stdio, .Scheduler]
+    entry: "burst_probe.main"
+    deps: [Dep { name: "golden.work", caps: [] }]
+}

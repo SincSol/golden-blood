@@ -1,0 +1,32 @@
+namespace burst_probe
+
+priv fn pause_at(label: str) -> bool needs { std.sys.Stdio } {
+    let input = std.bytes.Bytes.with_capacity(1u64)
+    try {
+        std.sys.Stdio.write_out(label)?
+        std.sys.Stdio.read_in(mut input)? == 1u64
+    } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { std.tasks.PoolTasks } {
+        if !pause_at("ready\n") { return 1 }
+        let p = golden.work.pool(4u64)
+        for i in 0u64..128u64 {
+            if !(golden.work.admit(mut p, i) is .Accepted(_)) { return 2 }
+        }
+        if !(golden.work.admit(mut p, 128u64) is .Busy) { return 3 }
+        for _ in 0u64..32u64 { let _ = golden.work.batch(mut p, { x => x + 1u64 }) }
+        let total = 0u64
+        for i in 1u64..129u64 {
+            let t = golden.work.receive(mut p) ?? { return 4 }
+            let .Value(n) = t.result else { return 5 }
+            if t.id != i || n != i { return 6 }
+            total += n
+        }
+        if golden.work.active(p) != 0u64 || golden.work.reserved(p) != 0u64 { return 7 }
+        if total != 8256u64 || !pause_at("joined\n") { return 8 }
+        if golden.work.retained_bytes(p) > 262144u64 { return 9 }
+        0
+    }
+}

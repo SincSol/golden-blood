@@ -59,6 +59,11 @@ jobs:
       - name: Reject damaged archives and rebuild the consumer offline
         if: runner.os != 'Windows'
         run: python3 -B bench/archives/probe.py
+      - name: Observe worker retirement after the same 128 requests
+        if: runner.os != 'Windows'
+        run: |
+          python3 -B bench/runtime/test_workers.py
+          python3 -B bench/runtime/workers.py
       - name: Validate paired timing and cached test detection
         run: |
           python3 -B bench/runtime/test_gate.py
