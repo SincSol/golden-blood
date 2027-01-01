@@ -31,3 +31,12 @@ pub fn count(handle: u64) -> u64 {
 pub fn close(handle: u64) -> bool {
     std.hot.try_box_drop<raktui.page.Page<Model, Action>>(handle)
 }
+
+/// A font became available after the first turn. Reject a retired page.
+@export("page_refont")
+pub fn refont(handle: u64) -> bool {
+    let .Some(page) = std.hot.try_box_take<raktui.page.Page<Model, Action>>(handle) else { return false }
+    defer { std.hot.box_put<raktui.page.Page<Model, Action>>(handle, move page) }
+    provide { ui.WindowHost } { page.refont() }
+    true
+}
