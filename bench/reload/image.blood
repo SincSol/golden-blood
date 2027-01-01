@@ -1,0 +1,8 @@
+namespace sample
+
+@repr(C) pub struct State { pub counter: u64 }
+
+@export("fixture_value")
+pub fn value(n: u64) -> u64 {
+    if std.perf.thread_id() > 0 { n + 1 } else { 0 }
+}

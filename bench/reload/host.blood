@@ -1,0 +1,11 @@
+namespace receiver
+
+extern service Driver {
+    fn serve() -> i32 = "fixture_serve"
+}
+
+pub fn main() -> u8 {
+    provide { Driver } {
+        if Driver.serve() == 0 { 0 } else { 1 }
+    }
+}
