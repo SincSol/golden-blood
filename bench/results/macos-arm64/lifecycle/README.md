@@ -35,3 +35,6 @@ UNVERIFIED for #38 are paired host startup, first frame, worker burst recovery,
 CPU and wake attribution, eight-hour RSS, stripped binary size, reload, and
 the other five targets. Keep those rows open. Do not substitute build times
 for process or screen timing.
+
+See [the independent rebuild repeat and headless reload](repeat/).
+The original budget miss remains recorded above.

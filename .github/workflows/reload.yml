@@ -2,10 +2,10 @@ name: Reload evidence
 on:
   pull_request:
     branches: [main]
-    paths: [bench/reload/**, .github/workflows/reload.yml, tools/ci/blood.py]
+    paths: [bench/loop/**, bench/reload/**, .github/workflows/reload.yml, tools/ci/blood.py]
   push:
     branches: [main]
-    paths: [bench/reload/**, .github/workflows/reload.yml, tools/ci/blood.py]
+    paths: [bench/loop/**, bench/reload/**, .github/workflows/reload.yml, tools/ci/blood.py]
   workflow_dispatch:
 
 permissions:
@@ -26,3 +26,8 @@ jobs:
       - name: Verify and install the pinned compiler
         run: python3 tools/ci/blood.py
       - run: python3 -B bench/reload/probe.py
+      - name: Measure replay through an acknowledged host turn
+        run: python3 -B bench/loop/reload_gate.py "$RUNNER_TEMP/paired-reload" --pairs 2
+      - name: Retain paired raw observations
+        if: always()
+        run: cat "$RUNNER_TEMP"/paired-reload/*.jsonl
