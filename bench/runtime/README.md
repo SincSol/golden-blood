@@ -85,9 +85,10 @@ Run `python3 -B bench/runtime/workers.py` on macOS or Linux for a five-second
 diagnostic. Use `--seconds 600` for idle or `--seconds 28800` for the full
 run with an intermediate idle sample. Keep the machine awake and retain the
 JSON output. The longer runs exit nonzero on observed violations. The short
-CI job checks the protocol and reports observations without certifying idle.
+CI job checks the protocol and fails on retained workers. Other readings
+are diagnostics until a full observation is available.
 
-The control executes 32 four-element maps with Blood PoolTasks. The attached
+The control joins four threads with 32 inputs each. The attached
 process fills all 128 slots, rejects one more, runs the same operations and
 drains the queue in order. Both require checksum 8256 and block on stdin.
 The attached process checks the live pool capacity again after release.

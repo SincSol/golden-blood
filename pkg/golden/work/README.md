@@ -5,10 +5,21 @@ The owner serializes admit, take, cancel, finish and receive. Hand only copied J
 values to workers. Post finishes back to the owner. Never share a mutable pool.
 
 Use take on an available host slot and on each completion, stopping at None.
-On a background dispatcher batch can instead run up to four fixed-value
-computations through an injected Blood Tasks provider. It joins before returning.
-Do not call batch from a UI thread. On Web use take with a browser async operation.
-Only the native test grants Scheduler. See [tests](pool_tests.blood).
+On a background dispatcher use [burst](pool.blood) to process the queued
+prefix on up to four joinable threads, subtracting any occupied slots.
+The owner waits for all joins. Never call it from a UI thread. Pass a
+capture-free entry that maps its own chunk in place. The sender owns all
+queue state and publishes completions in admission order. Cancellation
+before the burst is respected. While it runs, owner commands wait for the
+join. For cancellable in-flight work use the asynchronous take/finish path.
+
+A spawn refusal returns the host IoError. Drain pending results even on
+error, then retry or cancel the unstarted suffix. The [probe](../../../bench/runtime/burst/main.blood)
+shows the successful path. Only native callers supplying Threads.Live require
+Scheduler for it. The queue itself has no grant. On Web use take with
+browser async operations. The earlier batch helper remains available to
+callers supplying their own Tasks provider. Blood PoolTasks retains threads
+after a burst on the tested hosts. Do not use it for idle-sensitive work.
 
 Wake on the first pending terminal. Drain at most 32 or 1 ms per turn and rearm
 if pending is positive. Buffered needs no additional wake. Cancelled running

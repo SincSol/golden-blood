@@ -125,7 +125,7 @@ def run(seconds):
                               cpu_unit="mach ticks" if sys.platform == "darwin" else "clock ticks")), flush=True)
         errors = violations(*observe(folder, seconds), sizes)
         print(json.dumps(dict(observed_violations=errors, short_run=seconds < 28800)))
-        if seconds >= 600 and errors:
+        if "retained or active workers" in errors or (seconds >= 600 and errors):
             raise SystemExit(1)
 
 
