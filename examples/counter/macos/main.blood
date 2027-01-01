@@ -1,0 +1,62 @@
+namespace mac_counter
+
+extern service Menu {
+    fn attach(handle: u64) -> i32 = "gb_menu_attach"
+    fn attached() -> i32 = "gb_menu_attached"
+    fn press() -> i32 = "gb_menu_press"
+    fn take() -> i32 = "gb_menu_take"
+    fn detach() = "gb_menu_detach"
+}
+
+priv fn update(mut model: counter.logic.Counter, move _message: u64, mut _cmds: ui.Cmds<u64>) {
+    let _ = counter.logic.increment(mut model)
+}
+
+priv fn turn(mut runner: ui.app.Runner<u64, u64>, mut model: counter.logic.Counter) needs { ui.WindowHost } {
+    let _ = runner.next(mut model,
+        { _, mut shell => shell.window(1u64, "Counter", 480.0, 320.0) },
+        { _, state, mut view =>
+            let n = counter.logic.value(state)
+            view.button("count", "Count $n", 1u64)
+        }, update)
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, Menu } {
+        let runner = ui.app.Runner.open<u64, u64>()
+        defer runner.close()
+        runner.set_idle_wait_ms(0u64)
+        let state = counter.logic.initial()
+        turn(mut runner, mut state)
+        if !runner.is_open(1u64) { return 11 }
+        let handle = runner.window_handle(1u64)
+        if Menu.attach(handle) != 1i32 { return 12 }
+        defer Menu.detach()
+        if Menu.attach(handle) != 0i32 { return 13 }
+        for _ in 0u64..2u64 {
+            let _ = runner.with_window(1u64, { mut w => w.set_visible(false) })
+            turn(mut runner, mut state)
+            let _ = runner.with_window(1u64, { mut w => w.set_visible(true) })
+            turn(mut runner, mut state)
+            if Menu.attached() != 1i32 { return 14 }
+        }
+        if Menu.press() != 1i32 { return 15 }
+        turn(mut runner, mut state)
+        if Menu.take() != 1i32 || Menu.take() != 0i32 { return 16 }
+        if !runner.send(mut state, 1u64, 1u64, update) { return 17 }
+        turn(mut runner, mut state)
+        runner.request_quit()
+        Menu.detach()
+        if Menu.attached() != 0i32 || !runner.should_exit() || counter.logic.value(state) != 1u64 { return 18 }
+        0
+    }
+}
+
+test "no application means no menu authority" {
+    provide { Menu } {
+        assert Menu.attach(0u64) == 0i32
+        assert Menu.take() == 0i32
+        Menu.detach()
+        assert Menu.press() == 0i32
+    }
+}
