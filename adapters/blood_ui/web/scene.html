@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Offline counter comparison</title>
+<output></output>
+<script type="module">
+import { openWindow } from '/js/window.js'
+
+// Keep the page empty until Blood supplies the first count. No placeholder paint.
+const output = document.querySelector('output')
+const lane = location.search.slice(1)
+const present = frame => { output.textContent = frame.runs.map(run => run.text).join(' ') }
+const response = fetch('/surface.wasm').then(r => r.arrayBuffer())
+let input, close
+if (lane === 'bare') {
+  const window = await openWindow(await response, 480, 320, true)
+  input = (...args) => present(window.step(...args))
+  requestAnimationFrame(t => input(t))
+  close = () => window.close()
+} else if (lane === 'attached') {
+  const { attach } = await import('./attach.mjs')
+  const app = await attach(window, openWindow, await response, 480, 320, present)
+  input = app.input
+  close = app.close
+} else throw Error('Unknown lane')
+
+const next = () => new Promise(resolve => requestAnimationFrame(resolve))
+await next()
+if (!output.textContent.includes('Count 0')) throw Error('Missing first count')
+const stamps = []
+for (let i = 0; i <= 12; i++) {
+  const t = await next()
+  stamps.push(t)
+  if (i === 12) break
+  input(t, 4, 0, 3840, 2560)
+  input(t, 5, 0, 3840, 2560)
+  if (!output.textContent.includes('Count ' + (i + 1))) throw Error('Missed increment')
+}
+close()
+const paint = performance.getEntriesByName('first-contentful-paint')[0]
+if (!paint || document.hidden) throw Error('Missing visible paint')
+window.receipt = { lane, stamps, paint: paint.startTime, text: output.textContent }
+</script>

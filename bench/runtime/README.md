@@ -78,3 +78,28 @@ On the M4 Pro, macOS 26.6.2, a same-binary six-run control observed
 zero buffer copies in each summary. The checksums matched. The host
 load flag was set. The wrapper returned GB762. These results are not a
 reference approval or a latency percentile.
+
+## Worker retirement
+
+Run `python3 -B bench/runtime/workers.py` on macOS or Linux for a five-second
+diagnostic. Use `--seconds 600` for idle or `--seconds 28800` for the full
+run with an intermediate idle sample. Keep the machine awake and retain the
+JSON output. The longer runs exit nonzero on observed violations. The short
+CI job checks the protocol and fails on retained workers. Other readings
+are diagnostics until a full observation is available.
+
+The control joins four threads with 32 inputs each. The attached
+process fills all 128 slots, rejects one more, runs the same operations and
+drains the queue in order. Both require checksum 8256 and block on stdin.
+The attached process checks the live pool capacity again after release.
+Only the parent sleeps. Compare snapshots before work and after eight seconds
+of settling, then again at the end. Strip copies of development binaries
+for a size comparison. These are separate from release artifacts.
+
+CPU units are cumulative process counters. Compare deltas on the same machine.
+Count context switches as a conservative activity signal. Linux reports the
+sum for surviving tasks. Neither that sum nor endpoint thread counts can
+identify transient workers or attribute specific wakeups. Retained threads
+are flagged even if bare Blood retains them too. Require a scheduler trace
+to attribute any excess. Run `python3 -B bench/runtime/test_workers.py`
+to verify limit handling. The probe has no device or UI coverage.

@@ -1,0 +1,36 @@
+namespace bare_probe
+
+priv fn pause_at(label: str) -> bool needs { std.sys.Stdio } {
+    let input = std.bytes.Bytes.with_capacity(1u64)
+    try {
+        std.sys.Stdio.write_out(label)?
+        std.sys.Stdio.read_in(mut input)? == 1u64
+    } catch { std.sys.IoError { .. } => false }
+}
+
+priv fn compute(move inputs: Vec<u64>) -> Vec<u64> {
+    for i in 0u64..inputs.len() { inputs[i] += 1u64 }
+    move inputs
+}
+
+priv fn fork(start: u64) -> u64 needs { std.sys.Threads } {
+    if start == 128u64 { return 0u64 }
+    let inputs: Vec<u64> = []
+    for i in start..(start + 32u64) { inputs.push(i) }
+    let handle = match std.sys.Thread.spawn(move inputs, compute) {
+        .Ok(t) => t
+        .Err(_) => return 0u64
+    }
+    let sum = fork(start + 32u64)
+    let results = std.sys.Thread.join(move handle)
+    for n in results { sum += n }
+    sum
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { std.sys.Threads.Live } {
+        if !pause_at("ready\n") { return 1 }
+        if fork(0u64) != 8256u64 || !pause_at("joined\n") { return 2 }
+        0
+    }
+}
