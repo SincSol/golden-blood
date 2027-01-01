@@ -1,0 +1,73 @@
+namespace counter.ios
+
+// The embedding scene owns this handle. No native pointer crosses the ABI.
+priv struct Binding {
+    scene: golden.ios_counter.Scene,
+    current: Option<golden.contract.Token>,
+    epoch: u64,
+}
+
+@export("gb_scene_open")
+pub fn open() -> u64 {
+    std.hot.box_new<Binding>(Binding { scene: golden.ios_counter.scene(), current: .None, epoch: 0u64 })
+}
+
+@export("gb_scene_resume")
+pub fn resume(handle: u64, id: u64) -> u64 {
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return 0u64 }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
+    if slot.epoch == std.u64.MAX || slot.current.is_some() { return 0u64 }
+    let token = golden.ios_counter.foreground(mut slot.scene, id) ?? { return 0u64 }
+    slot.current = .Some(token)
+    slot.epoch += 1u64
+    slot.epoch
+}
+
+@export("gb_scene_increment")
+pub fn increment(handle: u64, epoch: u64) -> bool {
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
+    let token = slot.current ?? { return false }
+    epoch == slot.epoch && golden.ios_counter.increment(mut slot.scene, token)
+}
+
+@export("gb_scene_pause")
+pub fn pause(handle: u64, epoch: u64) -> bool {
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
+    let token = slot.current ?? { return false }
+    if epoch != slot.epoch || !golden.ios_counter.background(mut slot.scene, token) { return false }
+    slot.current = .None
+    true
+}
+
+@export("gb_scene_count")
+pub fn count(handle: u64) -> u64 {
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return 0u64 }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
+    golden.ios_counter.value(slot.scene)
+}
+
+@export("gb_scene_drop")
+pub fn release(handle: u64) -> bool {
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
+    let active = slot.current.is_some()
+    std.hot.box_put<Binding>(handle, move slot)
+    !active && std.hot.try_box_drop<Binding>(handle)
+}
+
+test "the embedding scene must retire every active generation before disposal" {
+    let owner = open()
+    assert owner != 0u64
+    assert resume(owner, 0u64) == 0u64
+    let first = resume(owner, 7u64)
+    assert first != 0u64 && resume(owner, 8u64) == 0u64
+    assert increment(owner, first) && !release(owner)
+    assert pause(owner, first) && !increment(owner, first)
+    let second = resume(owner, 7u64)
+    assert second > first && count(owner) == 1u64
+    assert !increment(owner, first) && !pause(owner, first)
+    assert increment(owner, second) && count(owner) == 2u64
+    assert pause(owner, second) && release(owner)
+    assert !release(owner) && !increment(owner, second) && resume(owner, 7u64) == 0u64
+}

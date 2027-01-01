@@ -1,0 +1,9 @@
+Package {
+    name: "counter.ios"
+    caps: []
+    deps: [
+        Dep { name: "golden.ios_counter" }
+        Dep { name: "golden.contract" }
+    ]
+    ffi: Ffi { symbols: ["gb_scene_*"] }
+}
