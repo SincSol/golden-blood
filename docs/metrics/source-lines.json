@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "1,892",
+  "message": "1,988",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -19,6 +19,9 @@
     "bench/hosts/ios/check.py": 62,
     "bench/hosts/ios/trace.py": 67,
     "bench/hosts/zrowui/run.py": 68,
+    "bench/packaging/envelope.blood": 14,
+    "bench/packaging/negative.blood": 28,
+    "bench/packaging/replay.py": 54,
     "bench/targets/probe/answer.blood": 7,
     "bench/toolchain/permission/probe.blood": 3,
     "bench/toolchain/probe/main.blood": 7,
