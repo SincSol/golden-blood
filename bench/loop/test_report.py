@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from gate import verdict
 from capture import collect, profile, timing
 from report import InvalidTrace, percentile, report
 
@@ -24,6 +25,27 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(values["added_p95_ns"], 80_000_000)
         self.assertEqual(values["increase_p95_percent"], 40)
         self.assertTrue(values["within_budget"])
+
+    def test_published_gates(self):
+        for scale in ("small", "growth"):
+            for command, bare, delta in (("check", 200_000_000, 110_000_000),
+                                         ("build", 1_000_000_000, 110_000_000),
+                                         ("test", 3_000_000_000, 1),
+                                         ("reload", 3_000_000_000, 1)):
+                with self.subTest(scale=scale, command=command):
+                    trace = f"{scale}-{command}.jsonl"
+                    rows = control()
+                    for row in rows:
+                        row.update(workload=scale, command=command, executed=1, cached=0,
+                                   passed=1, skipped=0, refused=0, elapsed_ns=bare)
+                    self.assertTrue(verdict(rows, trace)["within_budget"])
+                    for row in rows:
+                        if row["lane"] == "attached":
+                            row["elapsed_ns"] += delta
+                    failure = verdict(rows, trace)
+                    self.assertFalse(failure["within_budget"])
+                    self.assertEqual(failure["trace"], trace)
+                    self.assertEqual(failure["added_p95_ns"], delta)
 
     def test_limits(self):
         rows = control()

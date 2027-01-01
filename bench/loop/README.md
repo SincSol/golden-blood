@@ -49,3 +49,27 @@ Development build | 115.725 ms | 117.339 ms | 4.349%
 Test | Inconclusive | Inconclusive | 2 executions, 58 cached verdicts
 
 The unchanged build controls preserved both output receipts. No profile control flagged an unexpected link. The test trace returns GB747 and exit 2 because cached verdicts were present. The build spread consumes a meaningful part of the 10% allowance even for identical workspaces. Repeat matched controls on a quiet reference host before diagnosing a regression. Keep the threshold unchanged.
+
+## M2 paired lifecycle gate
+
+Run `python3 -B bench/loop/gate.py /tmp/new-trace-directory` on a quiet
+host or dispatch Desktop workspace. The measured job has its own runner.
+PR checks always exercise the absolute ceilings, 110 ms extra check time and
+11% extra build time as negative controls. The manual job measures real costs.
+Its log includes raw rows on failure. Exit 1 means a budget miss and exit 2
+indicates inconclusive observations. Investigate both before promotion.
+
+Each command uses two fresh stores with one worker and three warmups.
+Compare 30 AB/BA pairs on five packages, then 50 packages and 100,000
+lines. The attached lane adds one real lifecycle package and wraps main
+in startup and shutdown. Each revision changes a leaf constant in both
+lanes to force a new test verdict. Only the counter test runs. Building
+the development entry includes the lifecycle calls. Setup and editing
+stay outside the clock. Never compare traces from different hosts.
+
+The JSON reports both p95 times, paired increases and ceilings. See
+[report.py](report.py) for exact rational comparison before rounding.
+The process timer rejects unsupported targets with GB743. A browser,
+phone or reload result needs a separate receiver. The three-second reload
+gate accepts only a complete matched reload trace. This harness does not
+synthesize reloads, claim UI measurements or certify support.

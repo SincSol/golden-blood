@@ -102,3 +102,7 @@ Use the desktop recipe above with a Linux target. Check `golden doctor --json` b
 ## Bounded background work
 
 See [worker admission](../pkg/golden/work/) and the portable cancellation example. A Busy result means admission failed. Wait for a terminal drain before retrying.
+
+## Edit budget checks
+
+Run [the paired gate](../bench/loop/#m2-paired-lifecycle-gate) in a new directory. Inspect all six traces even on failure.
