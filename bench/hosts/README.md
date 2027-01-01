@@ -50,4 +50,4 @@ done
 python3 bench/hosts/build.py "$BASE"
 ```
 
-The script writes JSON lines to stdout, keeps each binary and diagnostic log in an isolated directory under BASE and fails if any build fails. Launch binaries from the respective upstream checkout with the arguments above. Terminate only the test process if it outlives the smoke session. Use the [measurement protocol](../../docs/research/PERFORMANCE_BASELINE.md) with equivalent counters and controlled machines before drawing performance conclusions.
+The script writes JSON lines to stdout, keeps each binary and diagnostic log in an isolated directory under BASE and fails if any build fails. Launch binaries from the respective upstream checkout with the arguments above. Terminate only the test process if it outlives the smoke session. Use the [measurement protocol](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/research/PERFORMANCE_BASELINE.md) with equivalent counters and controlled machines before drawing performance conclusions.
