@@ -5,6 +5,7 @@ on:
     paths:
       - examples/probes/zrowui/**
       - examples/counter/logic/**
+      - adapters/contract/*.blood
       - adapters/zrowui/desktop/**
       - .github/workflows/zrowui.yml
       - tools/ci/blood.py
@@ -14,6 +15,7 @@ on:
     paths:
       - examples/probes/zrowui/**
       - examples/counter/logic/**
+      - adapters/contract/*.blood
       - adapters/zrowui/desktop/**
       - .github/workflows/zrowui.yml
       - tools/ci/blood.py

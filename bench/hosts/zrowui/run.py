@@ -41,7 +41,11 @@ def run(source, counter=False):
                 shutil.copy(file, member)
         if counter:
             local = Path(__file__).resolve().parents[3]
-            config.write_text(config.read_text().replace("members: [", 'members: ["app/logic",', 1))
+            config.write_text(config.read_text().replace("members: [", 'members: ["app/contract", "app/logic",', 1))
+            contract = root / "app/contract"
+            contract.mkdir()
+            for name in ("package.blood", "port.blood"):
+                shutil.copyfile(local / "adapters/contract" / name, contract / name)
             shutil.copytree(local / "examples/counter/logic", root / "app/logic")
             for file in (local / "adapters/zrowui/desktop").glob("*.blood"):
                 shutil.copyfile(file, root / "app/zloop_probe" / file.name)
