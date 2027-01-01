@@ -23,7 +23,7 @@ def sdk_block(log):
     return None
 
 
-def run(source):
+def run(source, counter=False):
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip() != PIN:
         raise SystemExit("Expected zrowui v0.4.1 at " + PIN)
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=source):
@@ -39,6 +39,12 @@ def run(source):
             member.mkdir()
             for file in folder.glob("*.blood"):
                 shutil.copy(file, member)
+        if counter:
+            local = Path(__file__).resolve().parents[3]
+            config.write_text(config.read_text().replace("members: [", 'members: ["app/logic",', 1))
+            shutil.copytree(local / "examples/counter/logic", root / "app/logic")
+            for file in (local / "adapters/zrowui/desktop").glob("*.blood"):
+                shutil.copyfile(file, root / "app/zloop_probe" / file.name)
         lock = (root / "package.lock").read_bytes()
         subprocess.run(["blood", "pkg", "fetch"], cwd=root, check=True)
         if lock != (root / "package.lock").read_bytes():
@@ -74,4 +80,4 @@ def run(source):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve())
+    run(Path(sys.argv[1]).resolve(), sys.argv[2:] == ["--counter"])
