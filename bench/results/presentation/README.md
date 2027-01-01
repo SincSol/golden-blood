@@ -79,6 +79,22 @@ RSS after settling. The attached probe added 65,536 settled bytes and
 queue reservation change. The 600-second checkpoint cannot establish
 eight-hour behavior or distinguish individual wake sources.
 
+## After reserving queue storage
+
+The [next checkpoint](reserved.jsonl) at [21bc30d](https://github.com/SincSol/golden-blood/tree/21bc30d/bench/runtime)
+uses the same Mac, compiler, procedure and 128 requests. Each lane
+returned to one thread. From settling to 600.004 seconds neither CPU
+ticks nor context switches changed. RSS stayed at 2,998,272 bytes bare
+and 3,063,808 bytes attached. The differences were +65,536 bytes RSS
+and +16,560 bytes stripped development size. The eight-hour result
+remains UNVERIFIED.
+
+Desktop CI replays stored observations through the worker policy. Expect
+only the original scheduler to fail thread retirement. The joined and
+reserved samples must both pass, including the 5 MB RSS and 2 MB size
+limits. This replay checks stored observations. The live burst step
+separately exercises the current build.
+
 ## Missing evidence
 
 The local macOS menu probe failed before the window opened. iOS and Android
