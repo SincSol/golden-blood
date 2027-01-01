@@ -1,0 +1,50 @@
+namespace golden.work
+
+test "terminal reservations survive cancellation until consumed" {
+    let p = pool(16u64)
+    for i in 0u64..128u64 { assert admit(mut p, i) is .Accepted(_) }
+    assert admit(mut p, 0u64) is .Busy
+    for i in 0u64..4u64 {
+        let job = take(mut p) ?? { assert false; return }
+        assert job.input == i
+    }
+    assert take(mut p) is .None
+    assert cancel(mut p, 1u64) is .Buffered
+    assert cancel(mut p, 1u64) is .Stale
+    assert active(p) == 4u64
+    assert cancel(mut p, 5u64) is .Wake
+    assert finish(mut p, 1u64, 99u64) is .Buffered
+    assert finish(mut p, 1u64, 99u64) is .Stale
+    for i in 2u64..5u64 { assert finish(mut p, i, 7u64) is .Buffered }
+    for i in 6u64..129u64 { assert cancel(mut p, i) is .Buffered }
+    assert active(p) == 0u64
+    assert pending(p) == 128u64
+    assert retained_bytes(p) <= 262144u64
+    assert admit(mut p, 0u64) is .Busy
+    let queued = receive(mut p) ?? { assert false; return }
+    let running = receive(mut p) ?? { assert false; return }
+    assert queued.id == 5u64 && queued.result is .Cancelled
+    assert running.id == 1u64 && running.result is .Cancelled
+    for _ in 0u64..126u64 { assert receive(mut p) is .Some(_) }
+    assert receive(mut p) is .None
+    assert reserved(p) == 0u64
+    assert admit(mut p, 5u64) is .Accepted(_)
+    assert finish(mut p, 1u64, 8u64) is .Stale
+}
+
+test "dispatch retires a burst and idles with no wake" {
+    provide { std.tasks.PoolTasks } {
+        let p = pool(2u64)
+        for i in 0u64..3u64 { assert admit(mut p, i) is .Accepted(_) }
+        assert batch(mut p, { x => x + 1u64 }) is .Wake
+        assert active(p) == 0u64 && pending(p) == 2u64
+        assert batch(mut p, { x => x + 1u64 }) is .Buffered
+        for i in 1u64..4u64 {
+            let t = receive(mut p) ?? { assert false; return }
+            assert t.id == i
+            if t.result is .Value(v) { assert v == i } else { assert false }
+        }
+        assert batch(mut p, { x => x }) is .Buffered
+        assert reserved(p) == 0u64
+    }
+}

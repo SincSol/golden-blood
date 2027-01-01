@@ -33,6 +33,13 @@ pub fn probe() -> i32 {
     let manifest = golden.recipe.Manifest { schema: 2u32, contract: 1u32,
         id: "demo", version: "1.0.0", revision: "", compilers: [], recipes: [] }
     if !(golden.recipe.validate(manifest) is .Schema) { return 21 }
+    let pool = golden.work.pool(1u64)
+    if !(golden.work.admit(mut pool, 10u64) is .Accepted(_)) { return 22 }
+    let job = golden.work.take(mut pool) ?? { return 23 }
+    if !(golden.work.cancel(mut pool, job.id) is .Buffered) { return 24 }
+    if !(golden.work.finish(mut pool, job.id, 0u64) is .Wake) { return 25 }
+    let t = golden.work.receive(mut pool) ?? { return 26 }
+    if !(t.result is .Cancelled) || golden.work.reserved(pool) != 0u64 { return 27 }
     42
 }
 

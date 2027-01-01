@@ -1,0 +1,5 @@
+Package {
+    name: "golden.work"
+    caps: []
+    test_caps: [.Scheduler]
+}
