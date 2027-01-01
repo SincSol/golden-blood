@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Link the unsigned counter archive to BloodViewController and retire old iOS scene actions on backgrounding. ([#29](https://github.com/SincSol/golden-blood/issues/29))
+- Exercise worker wake, cancellation and detach on both isolated RaktUI roots. ([#45](https://github.com/SincSol/golden-blood/issues/45))
 - Replay the isolated RaktUI WebGL counter through reload and measure browser dispatch. ([#46](https://github.com/SincSol/golden-blood/issues/46))
 - Join bounded native worker bursts and check thread retirement against bare Blood. ([#37](https://github.com/SincSol/golden-blood/issues/37))
 - Add a UI-free lifecycle with explicit launch arguments and idempotent shutdown. ([#23](https://github.com/SincSol/golden-blood/issues/23))
