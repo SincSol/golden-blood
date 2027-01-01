@@ -1,0 +1,54 @@
+name: Desktop workspace
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      BLOOD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py
+      - name: Identify the native toolchain
+        id: sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            clang --version
+            blood --version
+            echo "${ImageVersion:-unknown}"
+            if [[ "$RUNNER_OS" == macOS ]]; then xcrun --show-sdk-version; fi
+          } > "$RUNNER_TEMP/toolchain.txt"
+          cat "$RUNNER_TEMP/toolchain.txt"
+          python3 -c 'import hashlib,sys; print("id="+hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$RUNNER_TEMP/toolchain.txt" >> "$GITHUB_OUTPUT"
+      - name: Reuse stores only on trusted main pushes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/blood-store
+          key: desktop-dev-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.id }}-${{ hashFiles('tools/ci/blood.py', 'workspace.blood', 'package.lock', '**/package.blood') }}
+      - run: python3 tools/ci/desktop.py
+        env:
+          BLOOD_CACHE_DIR: ${{ runner.temp }}/blood-store
+      - run: python3 -B bench/edit/test_fixture.py
