@@ -1,0 +1,14 @@
+error: native link failed for zrowui_counter_demo.main -> app
+pkg/platform_macos/c/window_view.inc:110:4: error: expected a type
+pkg/platform_macos/c/window_view.inc:111:13: error: unknown receiver 'NSViewCornerConfiguration'; did you mean 'NSPressureConfiguration'?
+pkg/platform_macos/c/window_view.inc:111:63: error: use of undeclared identifier 'NSViewCornerRadius'
+pkg/platform_macos/c/window_view.inc:114:12: error: no visible @interface for 'NSView' declares the selector 'viewDidChangeEffectiveCornerRadii'
+pkg/platform_macos/c/window.m:1316:13: error: use of undeclared identifier 'NSViewCornerRadii'
+pkg/platform_macos/c/window.m:1316:32: error: use of undeclared identifier 'r'
+pkg/platform_macos/c/window.m:1316:55: error: property 'effectiveCornerRadii' not found on object of type 'ZrView *'
+pkg/platform_macos/c/window.m:1317:17: error: use of undeclared identifier 'r'
+pkg/platform_macos/c/window.m:1317:38: error: use of undeclared identifier 'r'
+pkg/platform_macos/c/window.m:1317:38: error: use of undeclared identifier 'r'
+pkg/platform_macos/c/window.m:1317:52: error: use of undeclared identifier 'r'
+pkg/platform_macos/c/window.m:1317:52: error: use of undeclared identifier 'r'
+12 errors generated.
