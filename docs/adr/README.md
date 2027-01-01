@@ -3,7 +3,7 @@
 Keep Blood 0.0.30 on the framework workspace.<br>
 Keep Blood 0.0.28 isolated for the pinned partner fixtures.<br>
 Treat upstream default branches as candidates until rerun against immutable revisions.<br>
-The results below support engineering choices only within the tested scope.<br>
+Ten M0 design decisions are accepted. [Host ownership](0002.md) remains proposed.<br>
 Leave [M0-19](https://github.com/SincSol/golden-blood/issues/21) and the [epic](https://github.com/SincSol/golden-blood/issues/5) open until their remaining evidence is in.
 
 ## Pin ledger
@@ -39,21 +39,23 @@ git status --porcelain
 
 ## Decision evidence
 
-The original records live on the [planning branch](https://github.com/SincSol/golden-blood/tree/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr). This is a review of evidence for those proposals. It makes no API or platform promise. “Retain” recommends a policy. “Hold” identifies a missing prerequisite. Neither changes a proposal's approval status.
+These records govern the design on main. The [original proposals](https://github.com/SincSol/golden-blood/tree/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr) remain separate. Acceptance fixes a design policy. Each target still needs its own tests before a support claim. Production cryptography, signing and release remain gated.
 
-Decision and proposed owner | Recommendation | Evidence and next verification
+The [unsigned Android check](https://github.com/SincSol/golden-blood/actions/runs/53174861192/job/164665038002) found the intended owner in both packages. The [Apple link tests](../../bench/hosts/ios/README.md#unsigned-link-check) ruled out a second main and exposed a [reconnection risk](../../bench/hosts/ios/README.md#reconnection-risk). Keep [#12](https://github.com/SincSol/golden-blood/issues/12) and [#13](https://github.com/SincSol/golden-blood/issues/13) open. Neither build establishes live callback ownership.
+
+Decision and proposed owner | Status and scope | Evidence and next verification
 ---|---|---
-[D1](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0001.md) · architecture | Retain one host | [Duplicate package control](../../bench/toolchain/README.md) and [dependency boundary](../../tools/ci/test_boundaries.py). Fail on ambiguous host selection.
-[D2](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0002.md) · platform | Hold native ownership | [Desktop delivery](../../bench/hosts/blood_ui/README.md) passed. Require [scene recreation](../../bench/hosts/ios/README.md) and [Activity replacement](../../bench/hosts/android/README.md) without obsolete listeners. The [iOS](../../bench/hosts/ios/trace.py) and [Android](../../bench/hosts/android/trace.py) replays use synthetic inputs.
-[D3](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0003.md) · adapters | Retain both first hosts | [Independent zrowui queues and tray](../../bench/hosts/zrowui/README.md) need no second dispatcher. Prove a live swap before contract freeze.
-[D4](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0004.md) · adapters | Retain isolated RaktUI, licence gate and optional webview | [Standalone counters](../../bench/hosts/README.md) and [policy simulation](../research/bridge.md). Require actual webview navigation traces later.
-[D5](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0005.md) · core | Retain UI-free logic | [Headless graph](../../bench/edit/fixture.py). Require an identical logic tree hash across three adapters in M2.
-[D6](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0006.md) · security | Retain two permission layers | [Grant failures](../../bench/grants/README.md) establish compiler enforcement only. Test runtime scopes separately.
-[D7](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0007.md) · plugins | Retain selected static plugins | [Archive probe](../../bench/archives/README.md) and import gate. Development images are test inputs. Verify omitted plugin symbols in M3.
-[D8](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0008.md) · security | Retain production hold | [Tamper controls](../research/FRAMEWORK_PARITY.md) establish fixture behavior only. Require assurance review before any production binding.
-[D9](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0009.md) · release | Retain replaceable backend | [Format review](../research/FRAMEWORK_PARITY.md) found unsigned Windows output and a limited fallback path. Require clean-machine recovery in M8.
-[D10](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0010.md) · toolchain | Retain separate edit and release paths | [Manifest misses](../research/PERFORMANCE_BASELINE.md), [paired controls](../../bench/loop/README.md) and [reload policy](../../bench/reload/README.md). A state hash alone misses changed exports and grants. One Linux Blood ui exchange passed. Use restart by default on unverified hosts.
-[D11](https://github.com/SincSol/golden-blood/blob/dd26c01038202ce5f4bb817a20ac9e2dc80548f4/docs/adr/0011.md) · runtime | Hold measured idle claims | [Counter observations](../../bench/hosts/README.md) cannot attribute resource costs to Golden. Require paired idle tests, pool retirement and memory-pressure evidence.
+[D1](0001.md) · architecture | Accepted · one host | [Duplicate package control](../../bench/toolchain/README.md) and [dependency boundary](../../tools/ci/test_boundaries.py). Fail on ambiguous host selection.
+[D2](0002.md) · platform | Proposed · native ownership | [Desktop delivery](../../bench/hosts/blood_ui/README.md) passed. Require [scene recreation](../../bench/hosts/ios/README.md) and [Activity replacement](../../bench/hosts/android/README.md) without obsolete listeners. The [iOS](../../bench/hosts/ios/trace.py) and [Android](../../bench/hosts/android/trace.py) replays use synthetic inputs.
+[D3](0003.md) · adapters | Accepted · prove both initial hosts before freeze | [Independent zrowui queues and tray](../../bench/hosts/zrowui/README.md) need no second dispatcher. Prove a live swap before contract freeze.
+[D4](0004.md) · adapters | Accepted · isolated RaktUI, licence gate and optional webview | [Standalone counters](../../bench/hosts/README.md) and [policy simulation](../research/bridge.md). Require actual webview navigation traces later.
+[D5](0005.md) · core | Accepted · UI-free logic | [Headless graph](../../bench/edit/fixture.py). Require an identical logic tree hash across three adapters in M2.
+[D6](0006.md) · security | Accepted · two permission layers | [Grant failures](../../bench/grants/README.md) establish compiler enforcement only. Test runtime scopes separately.
+[D7](0007.md) · plugins | Accepted · selected static plugins | [Archive probe](../../bench/archives/README.md) and import gate. Development images are test inputs. Verify omitted plugin symbols in M3.
+[D8](0008.md) · security | Accepted · production hold | [Tamper controls](../research/FRAMEWORK_PARITY.md) establish fixture behavior only. Require assurance review before any production binding.
+[D9](0009.md) · release | Accepted · replaceable backend | [Format review](../research/FRAMEWORK_PARITY.md) found unsigned Windows output and a limited fallback path. Require clean-machine recovery in M8.
+[D10](0010.md) · toolchain | Accepted · separate edit and release paths | [Manifest misses](../research/PERFORMANCE_BASELINE.md), [paired controls](../../bench/loop/README.md) and [reload policy](../../bench/reload/README.md). A state hash alone misses changed exports and grants. One Linux Blood ui exchange passed. Use restart by default on unverified hosts.
+[D11](0011.md) · runtime | Accepted · event-driven scheduling and bounded resources | [Counter observations](../../bench/hosts/README.md) cannot attribute resource costs to Golden. Require paired idle tests, pool retirement and memory-pressure evidence.
 
 ## Candidate checklist
 
@@ -66,4 +68,4 @@ Decision and proposed owner | Recommendation | Evidence and next verification
 
 ## Open questions
 
-Can both mobile shells retire the old callback target before publishing a new one? Which UI hosts can acknowledge the first updated frame after draining callbacks? These questions keep the ownership and reload reviews open.
+Can both mobile shells retire the old callback target before publishing a new one? Which UI hosts can acknowledge the first updated frame after draining callbacks? Live ownership remains unresolved. Keep the restart default for unverified reload paths.
