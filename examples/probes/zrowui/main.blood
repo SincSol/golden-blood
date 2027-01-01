@@ -73,6 +73,9 @@ priv fn exercise(wakes: std.sync.Shared<std.sync.Atomic<u64>>) -> u8 needs { zro
         if host.live || host.opens != 1u32 || host.closes != 1u32 { return 16 }
         queue.stop()
         if desk.send(43u32) || !worker.stopping() { return 17 }
+        turn(mut set, mut host)
+        if host.live || host.opens != 1u32 || host.closes != 1u32 { return 19 }
+        if !desk.poll().is_empty() || set.states[0].answers != 1u32 { return 20 }
     }
     if wakes.with(|v: std.sync.Atomic<u64>| v.load(.Acquire)) != 1u64 { return 18 }
     0
