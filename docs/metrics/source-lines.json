@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "1,341",
+  "message": "1,470",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -12,6 +12,8 @@
     "bench/edit/test_fixture.py": 26,
     "bench/grants/probe.py": 109,
     "bench/hosts/build.py": 56,
+    "bench/hosts/ios/check.py": 62,
+    "bench/hosts/ios/trace.py": 67,
     "bench/hosts/zrowui/run.py": 68,
     "bench/targets/probe/answer.blood": 7,
     "bench/toolchain/permission/probe.blood": 3,
