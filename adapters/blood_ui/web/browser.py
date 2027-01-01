@@ -14,6 +14,8 @@ import time
 import urllib.error
 import urllib.request
 
+from compare import check as check_budget, compare
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -82,6 +84,23 @@ def replay(base, url, profile):
             print("Browser load", index, restored, flush=True)
             if not index:
                 request(root + "/refresh", {})
+
+        js("import('./dispatch.mjs').then(m => window.batch = m.dispatchClock())")
+        batches = until(lambda: js("return window.batch ?? null"))
+        print("Completion batches (ms)", batches, flush=True)
+        pairs = []
+        for index in range(-1, 20):
+            pair = {}
+            order = ("bare", "attached") if index % 2 == 0 else ("attached", "bare")
+            for lane in order:
+                request(root + "/url", {"url": url.rsplit("/", 1)[0] + "/scene.html?" + lane})
+                pair[lane] = until(lambda: js("return window.receipt ?? null"))
+            if index >= 0:
+                print("Browser pair", index, json.dumps(pair), flush=True)
+                pairs.append(pair)
+        summary = compare(pairs, batches)
+        print("Browser comparison", json.dumps(summary), flush=True)
+        check_budget(summary)
     finally:
         request(root, method="DELETE")
 
@@ -93,7 +112,7 @@ def main(stage):
         public = Path(tmp) / "site"
         dest = public / "adapters/blood_ui/web"
         dest.mkdir(parents=True)
-        for name in ("browser.html", "attach.mjs"):
+        for name in ("browser.html", "attach.mjs", "scene.html", "dispatch.mjs"):
             shutil.copyfile(HERE / name, dest / name)
         contract = public / "adapters/contract/browser"
         contract.mkdir(parents=True)
