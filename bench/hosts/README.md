@@ -27,6 +27,19 @@ The [Linux workflow](../../.github/workflows/counters.yml) runs each licensed ho
 - [zrowui on Linux](https://github.com/SincSol/golden-blood/actions/runs/53171472033/job/164654380266) uses its [upstream headless test](https://github.com/StringNick/zrowui/blob/82a923a3f997e45214d17cb4e84adb0e420b96d8/app/counter_demo/main.blood#L9). It recorded three frames, five actions, 5,456 changed pixels and a final count of zero. The first frame step took 4,389,423 µs. It excludes process launch and includes renderer work. The program exits after verification. No idle interval exists there.
 - Idle CPU is 100 × process tick delta ÷ ticks per second ÷ elapsed seconds. Linux RSS comes from the same process at both ends. No input or screenshots occur during the wait. A zero tick delta has limited resolution. It cannot establish zero wakes. PR checks wait ten seconds. Main pushes affecting the fixture and manual dispatches use 600 seconds.
 
+## Ten-minute Linux control
+
+The [main run](https://github.com/SincSol/golden-blood/actions/runs/53172132282) used [b988d9f](https://github.com/SincSol/golden-blood/commit/b988d9f31a1ce09eb18e0c1df3a76fe4a27d0408) with one counter process per runner. Both visible counters changed after the click and stayed alive for the entire idle observation. CPU is a percentage of one logical CPU at 100 ticks per second. RSS values are bytes. The coverage table below retains the earlier ten-second samples.
+
+Host | Seconds | CPU ticks | CPU % | Start RSS | End RSS | Change
+---|---:|---:|---:|---:|---:|---:
+[Blood ui](https://github.com/SincSol/golden-blood/actions/runs/53172132282/job/164656477585) | 600.000137 | 3 | 0.005000 | 162078720 | 162078720 | 0
+[RaktUI](https://github.com/SincSol/golden-blood/actions/runs/53172132282/job/164656477868) | 600.000135 | 206 | 0.343333 | 167997440 | 167997440 | 0
+
+[zrowui](https://github.com/SincSol/golden-blood/actions/runs/53172132282/job/164656477794) completed three headless frames and five clicks, then exited. Its idle CPU and memory remain unmeasured. Do not enter zero for either.
+
+For ADR 0011, keep a separate idle baseline for each host. Repeat with the same renderer and input sequence before and after attachment. These counters include the host and its software rendering work. They contain no Golden code. A single interval cannot establish wake counts, peak memory or absence of growth over eight hours.
+
 ## Coverage
 
 All times below are seconds. Build is fresh / unchanged. Size and resident memory are bytes. A dash means the condition in the last column prevented the observation. No unsupported platform is inferred from a missing run.
@@ -64,7 +77,7 @@ BloodUI | Android | — | — | — | — | — | — | Licence hold
 
 Every successful unchanged development build here was below 5 s in a single observation. The [bare edit baseline](../../docs/research/PERFORMANCE_BASELINE.md) separately covers check ≤500 ms, test ≤3 s and reload ≤3 s. No adapter pairing exists here to establish ≤100 ms added check or ≤10% rebuild overhead. Keep the full compiler and package pin in each comparison.
 
-Measure zero additional wake-ups and CPU over ten minutes, ≤5 MB additional RSS, no eight-hour growth, ≤2 MB additional stripped size without plugins, ≤20 ms added first frame, ≤10 µs per service call and zero additional missed frames in matched attached runs. These deltas are UNVERIFIED. Desktop software rendering, a short idle sample and a headless frame cannot prove them.
+Measure zero additional wake-ups and CPU over ten minutes, ≤5 MB additional RSS, no eight-hour growth, ≤2 MB additional stripped size without plugins, ≤20 ms added first frame, ≤10 µs per service call and zero additional missed frames in matched attached runs. These deltas are UNVERIFIED. Desktop software rendering, a single idle interval and a headless frame cannot prove them.
 
 ## Reproduction
 
