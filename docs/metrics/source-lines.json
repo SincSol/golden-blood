@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "1,203",
+  "message": "1,341",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -17,6 +17,8 @@
     "bench/toolchain/permission/probe.blood": 3,
     "bench/toolchain/probe/main.blood": 7,
     "bench/toolchain/verify.py": 69,
+    "examples/probes/blood_ui/main.blood": 85,
+    "examples/probes/blood_ui/worker.c": 53,
     "examples/probes/zrowui/lane/main.blood": 47,
     "examples/probes/zrowui/main.blood": 81,
     "tools/ci/blood.py": 54,
