@@ -35,6 +35,7 @@ def link(root, ir, output):
         subprocess.run([gcc, "--version"], check=True)
         subprocess.run([gcc, "-shared", "-static", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE",
                         "-D_UNICODE", "-Ipkg/text_engine/c/harfbuzz", *inputs[len(shards):],
+                        Path(__file__).with_name("windows_guids.c").resolve(),
                         "-Wl,--export-all-symbols", "-Wl,--out-implib,../fixture.dll.a",
                         "-o", "../fixture.dll", "-lstdc++", "-luser32", "-lole32", "-luuid",
                         "-lgdi32", "-lwinpthread"], cwd=root, check=True, timeout=240)
