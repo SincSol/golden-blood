@@ -1,0 +1,6 @@
+Package {
+    name: "toolchain_probe"
+    caps: []
+    entry: "toolchain_probe.main"
+    deps: [Dep { name: "golden.perm", caps: [] }]
+}

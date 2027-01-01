@@ -1,0 +1,9 @@
+namespace toolchain_probe
+
+pub fn main() -> u8 {
+    if golden.perm.probe_value() == 42 { 0 } else { 1 }
+}
+
+test "resolve a dotted package with no capabilities" {
+    assert golden.perm.probe_value() == 42
+}
