@@ -13,7 +13,7 @@ import compare as browser
 
 
 def worker_checkpoints():
-    for name, expected in (("scheduler", 6), ("joined", 1), ("reserved", 1)):
+    for name, expected in (("scheduler", 6), ("joined", 1), ("reserved", 1), ("inline", 1)):
         rows = [json.loads(line) for line in (HERE / (name + ".jsonl")).read_text().splitlines()]
         sizes, baseline, checkpoint = rows
         if checkpoint["elapsed_ns"] < 600_000_000_000:
@@ -42,7 +42,8 @@ def verify(name):
         gate = browser.check
     else:
         summary = desktop_pair.compare(record["pairs"])
-    controls = {"windows-initial", "windows-lazy", "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue"}
+    controls = {"windows-initial", "windows-lazy", "windows-before-inline",
+                "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue"}
     if name.startswith("macos-"):
         for pair in record["pairs"]:
             for lane in ("bare", "attached"):
@@ -63,5 +64,8 @@ def verify(name):
 
 if __name__ == "__main__":
     worker_checkpoints()
-    for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue", "windows-initial", "windows-lazy", "windows"):
+    for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch",
+                   "macos-queue", "windows-initial", "windows-lazy", "windows",
+                   "macos-lazy", "windows-before-inline", "macos-inline",
+                   "linux-inline", "windows-inline"):
         verify(target)

@@ -144,9 +144,45 @@ The startup limit, timer boundaries, sample count and late threshold
 stay fixed. Separate the cost of those allocations from host variance
 before drawing a conclusion about startup.
 
+## Serial reservation stored inline
+
+The [inline revision](https://github.com/SincSol/golden-blood/tree/cd2e31c/pkg/golden/work)
+passed the three desktop presentation checks. The [Mac menu test](https://github.com/SincSol/golden-blood/actions/runs/53202250163/job/164751857692)
+also completed two visibility cycles, one increment and quit. The fourth
+presentation still stalled in both Mac lanes. A negative change in these
+samples gives no assurance of a speed advantage on another runner.
+
+Target and raw data | First bare ms | First attached ms | Change ms | Dispatch µs | Late bare / attached | Verdict
+---|---:|---:|---:|---:|---:|---
+[macOS deferred](macos-lazy.json) | 151.787 | 165.709 | +13.922 | 8.416 | 24 / 21 | Pass
+[Windows before inline](windows-before-inline.json) | 92.137 | 101.625 | +9.488 | 4.800 | 118 / 134 | Fail
+[macOS inline](macos-inline.json) | 164.861 | 149.671 | −15.191 | 7.750 | 22 / 21 | Pass
+[Windows inline](windows-inline.json) | 102.751 | 100.757 | −1.995 | 5.000 | 119 / 107 | Pass
+[Linux inline](linux-inline.json) | 150.499 | 149.072 | −1.427 | 2.334 | 0 / 0 | Pass
+
+The [deferred Mac build](https://github.com/SincSol/golden-blood/actions/runs/53201444006/job/164749276164)
+passed while its Windows counterpart failed on dispatch. The [Windows Android-branch run](https://github.com/SincSol/golden-blood/actions/runs/53202806156/job/164753585287)
+with the earlier queue added 16 late frames. That branch also contained
+a new counter restore helper. Keep it separate from the
+[Windows inline](https://github.com/SincSol/golden-blood/actions/runs/53202250189/job/164751858054)
+and [Linux inline](https://github.com/SincSol/golden-blood/actions/runs/53202250119/job/164751858013)
+samples. Results from different hosts and revisions cannot isolate causality.
+
+The [local burst checkpoint](inline.jsonl) uses the same Mac and
+128-request protocol as the reserved queue. The burst exercises the
+multi-worker path in this revision. Both processes returned to a single
+thread and had unchanged CPU ticks, context switches and RSS for
+600.013 seconds. The attached lane added 65,536 RSS bytes and 16,576
+stripped development bytes. The separate [serial profile](../../runtime/#fixed-dispatch-profile)
+compared bccb899 with the inline pool in dd26953. Each of six runs per
+binary returned checksum 5000050000 for 100,000 operations. Instructions
+changed from 102,087,040 to 62,913,760, heap allocations from three to
+zero and buffer copies stayed at zero. Load was 8.02 on 12 cores. The
+6.0 threshold rejected the comparison, so it remains unapproved.
+
 ## Missing evidence
 
-The local Mac lacked a usable Metal device. The four recorded Mac runs failed
+The local Mac lacked a usable Metal device. The first four hosted Mac runs failed
 different limits. iOS and Android have unsigned build results only. Live scenes and Activity rotation remain
 UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
 and size comparisons per target before closing #38. Keep mobile signing
