@@ -1,12 +1,14 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "1,682",
+  "message": "1,892",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
   "description": "Nonblank tracked source lines, including comments and tests.",
   "files": {
+    "bench/archives/probe.py": 138,
+    "bench/archives/producers.py": 72,
     "bench/bridge/probe.py": 134,
     "bench/edit/fixture.py": 48,
     "bench/edit/measure.py": 85,
