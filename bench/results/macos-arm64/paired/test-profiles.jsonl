@@ -1,0 +1,2 @@
+{"phase": "profile", "profile": true, "stages_ns": {"discover": 1761625, "receipt_read": 1394709, "render": 5209}, "rebuilds": null, "rechecked": null, "flags": [], "lane": "bare"}
+{"phase": "profile", "profile": true, "stages_ns": {"discover": 1793001, "receipt_read": 1609084, "render": 5584}, "rebuilds": null, "rechecked": null, "flags": [], "lane": "attached"}

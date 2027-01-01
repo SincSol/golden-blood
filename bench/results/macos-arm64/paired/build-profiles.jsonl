@@ -1,0 +1,2 @@
+{"phase": "profile", "profile": true, "stages_ns": {"discover": 2905376, "read": 4207, "receipt_read": 10704500, "open_store": 526166, "render": 5542, "capture_stat": 10292, "capture_read_hash": 196418}, "rebuilds": 0, "rechecked": 0, "flags": [], "lane": "bare"}
+{"phase": "profile", "profile": true, "stages_ns": {"discover": 3060126, "read": 4418, "receipt_read": 10839750, "open_store": 544125, "render": 6000, "capture_stat": 10584, "capture_read_hash": 200415}, "rebuilds": 0, "rechecked": 0, "flags": [], "lane": "attached"}
