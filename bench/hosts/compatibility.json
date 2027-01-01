@@ -1,0 +1,280 @@
+[
+  {
+    "variant": "blood-ui",
+    "target": "linux",
+    "host": "ubuntu-24.04 Xvfb",
+    "compiler": "0.0.30",
+    "partner": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+    "revision": "90afd2b8ee4b7499fe805e35a1f091f4d67d4b06",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "two settled increments and clean close",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53186258805/job/164701113859",
+        "tuple": [
+          "blood-ui",
+          "linux",
+          "ubuntu-24.04 Xvfb",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "90afd2b8ee4b7499fe805e35a1f091f4d67d4b06",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "input",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53186258805/job/164701113859",
+        "tuple": [
+          "blood-ui",
+          "linux",
+          "ubuntu-24.04 Xvfb",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "90afd2b8ee4b7499fe805e35a1f091f4d67d4b06",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "blood-ui",
+    "target": "windows",
+    "host": "windows-2025 offscreen",
+    "compiler": "0.0.30",
+    "partner": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+    "revision": "ecc63be136e8a7c1ab167312a7da28ce57aae824",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "worker quit and stale refusal",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187533314/job/164705114591",
+        "tuple": [
+          "blood-ui",
+          "windows",
+          "windows-2025 offscreen",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "ecc63be136e8a7c1ab167312a7da28ce57aae824",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "simulation",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187533314/job/164705114591",
+        "tuple": [
+          "blood-ui",
+          "windows",
+          "windows-2025 offscreen",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "ecc63be136e8a7c1ab167312a7da28ce57aae824",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "blood-ui",
+    "target": "web",
+    "host": "Node, simulated page",
+    "compiler": "0.0.30",
+    "partner": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+    "revision": "28b162ca59e4dcdf0f14a8eeaea233c88e296d1f",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "real ui.web count and restore",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187033432/job/164703540010",
+        "tuple": [
+          "blood-ui",
+          "web",
+          "Node, simulated page",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "28b162ca59e4dcdf0f14a8eeaea233c88e296d1f",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "simulation",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187033432/job/164703540010",
+        "tuple": [
+          "blood-ui",
+          "web",
+          "Node, simulated page",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "28b162ca59e4dcdf0f14a8eeaea233c88e296d1f",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "zrowui",
+    "target": "web",
+    "host": "Node, simulated exports",
+    "compiler": "0.0.28",
+    "partner": "82a923a3f997e45214d17cb4e84adb0e420b96d8",
+    "revision": "b54b9c4b79f2a4c71a0f56c52eb0f2f17ddf519c",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "compiled ABI and separate turn fixture",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187355716/job/164704552315",
+        "tuple": [
+          "zrowui",
+          "web",
+          "Node, simulated exports",
+          "0.0.28",
+          "82a923a3f997e45214d17cb4e84adb0e420b96d8",
+          "b54b9c4b79f2a4c71a0f56c52eb0f2f17ddf519c",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "raktui-plain",
+    "target": "linux",
+    "host": "ubuntu-24.04 Xvfb",
+    "compiler": "0.0.28",
+    "partner": "183d93c1fd254bd9915a28891b3c7313804e04cc",
+    "revision": "b7dc0effcb886fd720c0e61b658151dac140481a",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "click and close",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187767422/job/164705858284",
+        "tuple": [
+          "raktui-plain",
+          "linux",
+          "ubuntu-24.04 Xvfb",
+          "0.0.28",
+          "183d93c1fd254bd9915a28891b3c7313804e04cc",
+          "b7dc0effcb886fd720c0e61b658151dac140481a",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "input",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187767422/job/164705858284",
+        "tuple": [
+          "raktui-plain",
+          "linux",
+          "ubuntu-24.04 Xvfb",
+          "0.0.28",
+          "183d93c1fd254bd9915a28891b3c7313804e04cc",
+          "b7dc0effcb886fd720c0e61b658151dac140481a",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "raktui-patched",
+    "target": "linux",
+    "host": "ubuntu-24.04 Xvfb",
+    "compiler": "0.0.28",
+    "partner": "183d93c1fd254bd9915a28891b3c7313804e04cc",
+    "revision": "b7dc0effcb886fd720c0e61b658151dac140481a",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "click and close",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187767422/job/164705858654",
+        "tuple": [
+          "raktui-patched",
+          "linux",
+          "ubuntu-24.04 Xvfb",
+          "0.0.28",
+          "183d93c1fd254bd9915a28891b3c7313804e04cc",
+          "b7dc0effcb886fd720c0e61b658151dac140481a",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "input",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53187767422/job/164705858654",
+        "tuple": [
+          "raktui-patched",
+          "linux",
+          "ubuntu-24.04 Xvfb",
+          "0.0.28",
+          "183d93c1fd254bd9915a28891b3c7313804e04cc",
+          "b7dc0effcb886fd720c0e61b658151dac140481a",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "raktui-patched",
+    "target": "web",
+    "host": "Node, timer fixture",
+    "compiler": "0.0.28",
+    "partner": "183d93c1fd254bd9915a28891b3c7313804e04cc",
+    "revision": "e525d2e4ea249a368bb14a480cebbdef93bfc96a",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "compiled page and asset integrity",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53188125571/job/164707018750",
+        "tuple": [
+          "raktui-patched",
+          "web",
+          "Node, timer fixture",
+          "0.0.28",
+          "183d93c1fd254bd9915a28891b3c7313804e04cc",
+          "e525d2e4ea249a368bb14a480cebbdef93bfc96a",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  }
+]

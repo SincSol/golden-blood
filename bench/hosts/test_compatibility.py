@@ -1,0 +1,37 @@
+import unittest
+from pathlib import Path
+from compatibility import FIELDS, REQUIRED, TARGETS, catalog, level, table
+
+
+class Publication(unittest.TestCase):
+    def test_publication(self):
+        doc = Path(__file__).resolve().parents[2] / "docs/compatibility.md"
+        self.assertIn(table(catalog()), doc.read_text())
+        for row in catalog():
+            for evidence in row["evidence"]:
+                self.assertIn(evidence["job"], doc.read_text())
+
+    def test_demotion(self):
+        for target in TARGETS:
+            row = dict(catalog()[0], target=target, owner="SincSol/golden-blood",
+                       driver="synthetic-driver", floor="synthetic-floor")
+            key = [row[k] for k in FIELDS]
+            row["evidence"] = [dict(kind=kind, tuple=key, job=catalog()[0]["evidence"][0]["job"])
+                               for kind in sorted(REQUIRED)]
+            self.assertEqual(level(row), "official")
+            for field in FIELDS:
+                self.assertEqual(level({**row, field: "other"}), "planned")
+            for receipt in row["evidence"]:
+                partial = [item for item in row["evidence"] if item != receipt]
+                self.assertEqual(level(dict(row, evidence=partial)), "planned")
+
+    def test_ambiguous_or_untrusted(self):
+        row = catalog()[0]
+        with self.assertRaisesRegex(ValueError, "GB641"):
+            table([row, row])
+        with self.assertRaisesRegex(ValueError, "GB642"):
+            table([dict(row, evidence=[{"job": "https://example.org"}])])
+
+
+if __name__ == "__main__":
+    unittest.main()
