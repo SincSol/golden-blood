@@ -7,12 +7,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "bench/runtime"))
 import desktop_pair
+from workers import violations
 sys.path.insert(0, str(ROOT / "adapters/blood_ui/web"))
 import compare as browser
 
 
 def worker_checkpoints():
-    for name, expected in (("scheduler", 6), ("joined", 1)):
+    for name, expected in (("scheduler", 6), ("joined", 1), ("reserved", 1)):
         rows = [json.loads(line) for line in (HERE / (name + ".jsonl")).read_text().splitlines()]
         sizes, baseline, checkpoint = rows
         if checkpoint["elapsed_ns"] < 600_000_000_000:
@@ -25,6 +26,10 @@ def worker_checkpoints():
                 raise ValueError("Idle counters changed")
         data = checkpoint["checkpoint"]
         binary = sizes["stripped_dev_bytes"]
+        faults = violations(baseline["before"], baseline["settled"], data, binary)
+        required = ["retained or active workers"] if name == "scheduler" else []
+        if faults != required:
+            raise ValueError(f"{name} expected {required}, observed {faults}")
         print(name, "RSS delta", data["burst"]["rss"] - data["bare"]["rss"],
               "size delta", binary["burst"] - binary["bare"])
 

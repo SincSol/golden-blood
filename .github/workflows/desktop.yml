@@ -59,6 +59,8 @@ jobs:
       - name: Reject damaged archives and rebuild the consumer offline
         if: runner.os != 'Windows'
         run: python3 -B bench/archives/probe.py
+      - name: Replay presentation and worker budgets with both regression controls
+        run: python3 -B bench/results/presentation/verify.py
       - name: Check Windows worker identities after the burst
         if: runner.os == 'Windows'
         shell: pwsh
