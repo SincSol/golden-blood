@@ -1,0 +1,56 @@
+"""Replay the saved summaries through the same checks as their source jobs."""
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "bench/runtime"))
+import desktop_pair
+sys.path.insert(0, str(ROOT / "adapters/blood_ui/web"))
+import compare as browser
+
+
+def worker_checkpoints():
+    for name, expected in (("scheduler", 6), ("joined", 1)):
+        rows = [json.loads(line) for line in (HERE / (name + ".jsonl")).read_text().splitlines()]
+        sizes, baseline, checkpoint = rows
+        if checkpoint["elapsed_ns"] < 600_000_000_000:
+            raise ValueError("Short idle sample")
+        for lane in ("bare", "burst"):
+            start, end = baseline["settled"][lane], checkpoint["checkpoint"][lane]
+            if baseline["before"][lane]["threads"] != 1 or end["threads"] != expected:
+                raise ValueError("Unexpected thread count")
+            if start != end or end["running"] != 0:
+                raise ValueError("Idle counters changed")
+        data = checkpoint["checkpoint"]
+        binary = sizes["stripped_dev_bytes"]
+        print(name, "RSS delta", data["burst"]["rss"] - data["bare"]["rss"],
+              "size delta", binary["burst"] - binary["bare"])
+
+
+def verify(name):
+    record = json.loads((HERE / (name + ".json")).read_text())
+    gate = desktop_pair.check
+    if name == "chrome":
+        summary = browser.compare(record["pairs"], record["batches_ms"])
+        gate = browser.check
+    else:
+        summary = desktop_pair.compare(record["pairs"])
+    try:
+        gate(summary)
+    except RuntimeError:
+        if name != "windows-initial":
+            raise
+    else:
+        if name == "windows-initial":
+            raise ValueError("The recorded Windows regression must fail")
+    if summary != record["summary"]:
+        raise ValueError("Summary changed for job " + str(record["job"]))
+    print(name, summary)
+
+
+if __name__ == "__main__":
+    worker_checkpoints()
+    for target in ("chrome", "linux", "windows-initial", "windows"):
+        verify(target)

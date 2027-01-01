@@ -1,0 +1,3 @@
+{"platform": "darwin", "stripped_dev_bytes": {"bare": 4359856, "burst": 4359904}, "cpu_unit": "mach ticks"}
+{"before": {"bare": {"rss": 2473984, "cpu_units": 110765, "switches": 7, "threads": 1, "running": 0}, "burst": {"rss": 2441216, "cpu_units": 118423, "switches": 4, "threads": 1, "running": 0}}, "settled": {"bare": {"rss": 3932160, "cpu_units": 170199, "switches": 41, "threads": 6, "running": 0}, "burst": {"rss": 3850240, "cpu_units": 186574, "switches": 55, "threads": 6, "running": 0}}}
+{"checkpoint": {"bare": {"rss": 3932160, "cpu_units": 170199, "switches": 41, "threads": 6, "running": 0}, "burst": {"rss": 3850240, "cpu_units": 186574, "switches": 55, "threads": 6, "running": 0}}, "elapsed_ns": 600005340000}
