@@ -41,3 +41,9 @@ Expect Passed for the complete trace. [Negative controls](../adapters/contract/t
 Create a [registry](../adapters/contract/providers/select.blood) once per app. Supply the full set of offers when registering a tray, dialog or notification service. Only Selected permits installing a handler. Two offers, including identical ones, return Duplicate before registration. A second registration cannot replace the original. No matching backend yields Unsupported.
 
 The service dispatcher requires an authorization callback on every request. Wire the trusted broker at composition time. The [portable example](../examples/portable/probe.blood) denies its tray request. Run `blood test adapters/contract/providers` to see allowed and revoked calls for both provider types. These tests exercise dispatch semantics and grant no OS authority. Native service timing and frame attribution remain unmeasured.
+
+## Validate a recipe
+
+See [the typed fixture](../adapters/contract/manifest/recipe_tests.blood) for a Linux declaration. Use schema and contract major 1, numeric three-part versions, immutable lowercase 40-hex library revision and unique compiler pins. Supply one recipe per declared target with one bootstrap owner, a numeric SDK floor, optional unique operations and 1–64 relative host assets. Each asset needs separate lowercase 64-hex content and ABI digests. The build host must resolve beneath its trusted root, prevent symlink escape and compute actual receipts independently. The validator compares declarations with those receipts. It never downloads or opens a file.
+
+Run `blood test adapters/contract/manifest`. Expect rejection of a future schema, a second owner, missing files and swapped digests. Keep recipe resolution out of the app edit loop. The portable probe covers rejection across targets. Compiler speed gates are tracked separately in #51.

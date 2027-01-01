@@ -1,0 +1,68 @@
+namespace golden.recipe
+
+priv fn asset() -> Asset {
+    Asset { file: "lib/bridge.a", sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", abi: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+}
+
+priv fn recipe() -> Recipe {
+    Recipe { target: .Linux, sdk: "2.27", bootstrap: [.Library], operations: [.Wake], assets: [asset()] }
+}
+
+priv fn example() -> Manifest {
+    Manifest { schema: 1u32, contract: 1u32, id: "demo", version: "1.0.2", revision: "cccccccccccccccccccccccccccccccccccccccc",
+        compilers: ["0.0.30"], recipes: [recipe()] }
+}
+
+test "require one supported schema, owner and target" {
+    let m = example()
+    assert validate(m) is .Valid
+    m.schema = 2u32
+    assert validate(m) is .Schema
+    m = example()
+    m.contract = 2u32
+    assert validate(m) is .Major
+    m = example()
+    m.recipes[0u64].bootstrap.push(.App)
+    assert validate(m) is .Conflict
+    m = example()
+    m.recipes.push(recipe())
+    assert validate(m) is .TargetSet
+    m = example()
+    m.recipes[0u64].operations.push(.Wake)
+    assert validate(m) is .OperationSet
+}
+
+test "reject malformed versions, paths and digests" {
+    let m = example()
+    m.version = "1.0"
+    assert validate(m) is .Version
+    m = example()
+    m.compilers.push("latest")
+    assert validate(m) is .Compiler
+    m = example()
+    m.recipes[0u64].sdk = ""
+    assert validate(m) is .SDK
+    m = example()
+    m.recipes[0u64].assets[0u64].file = "../escape"
+    assert validate(m) is .HostFile
+    m = example()
+    m.recipes[0u64].assets[0u64].abi = "oops"
+    assert validate(m) is .ABI
+}
+
+test "compare host assets and ABI receipts before use" {
+    let m = example()
+    assert verify_assets(m, .Linux, { _ => .Some(asset()) }) is .Valid
+    assert verify_assets(m, .Web, { _ => .Some(asset()) }) is .TargetSet
+    assert verify_assets(m, .Linux, { _ => .None }) is .Missing
+    assert verify_assets(m, .Linux, { _ =>
+        let observed = asset()
+        observed.sha256 = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        .Some(move observed)
+    }) is .Digest
+    assert verify_assets(m, .Linux, { _ =>
+        let observed = asset()
+        observed.abi = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        .Some(move observed)
+    }) is .ABI
+}

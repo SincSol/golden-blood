@@ -7,3 +7,4 @@
 - Bound startup diagnostics and preserve the app on a classified startup failure. ([#32](https://github.com/SincSol/golden-blood/issues/32))
 - Add an offline adapter conformance scenario with two owner generations. ([#40](https://github.com/SincSol/golden-blood/issues/40))
 - Reject duplicate service providers and recheck authorization for every dispatch. ([#49](https://github.com/SincSol/golden-blood/issues/49))
+- Validate adapter metadata, unique bootstrap ownership and asset receipts. ([#47](https://github.com/SincSol/golden-blood/issues/47))

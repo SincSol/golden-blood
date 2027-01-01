@@ -1,0 +1,134 @@
+namespace golden.recipe
+
+@derive(Copy, Eq)
+pub enum Target { MacOS, Windows, Linux, Web, IOS, Android }
+
+@derive(Copy, Eq)
+pub enum Owner { App, Library, System }
+
+@derive(Copy, Eq)
+pub enum Operation { View, Wake, Back, Insets, Keyboard, Theme, Links }
+
+pub struct Asset { file: str, sha256: str, abi: str }
+pub struct Recipe {
+    target: Target,
+    sdk: str,
+    bootstrap: Vec<Owner>,
+    operations: Vec<Operation>,
+    assets: Vec<Asset>,
+}
+
+pub struct Manifest {
+    schema: u32, contract: u32, id: str, version: str, revision: str,
+    compilers: Vec<str>, recipes: Vec<Recipe>,
+}
+
+@derive(Copy)
+pub enum Validation {
+    Valid, Schema, Major, Identity, Version, Compiler, TargetSet,
+    Bootstrap, Conflict, SDK, OperationSet, HostFile, Digest, ABI, Missing,
+}
+
+priv fn digit(c: u32) -> bool { c >= 48u32 && c <= 57u32 }
+
+priv fn hex(text: str, length: u64) -> bool {
+    if text.len() != length { return false }
+    for c in text.chars() {
+        if !digit(c) && (c < 97u32 || c > 102u32) { return false }
+    }
+    true
+}
+
+priv fn version(text: str, exact: bool) -> bool {
+    if text.len() > 32u64 { return false }
+    let parts = 0u64
+    for part in text.split(".") {
+        if part.len() == 0u64 || (part.len() > 1u64 && part.starts_with("0")) { return false }
+        for c in part.chars() { if !digit(c) { return false } }
+        parts += 1u64
+    }
+    if exact { parts == 3u64 } else { parts >= 1u64 && parts <= 3u64 }
+}
+
+priv fn segment(part: str) -> bool {
+    if part.len() == 0u64 || part == "." || part == ".." { return false }
+    for c in part.chars() {
+        if digit(c) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) { continue }
+        if c != 45u32 && c != 46u32 && c != 95u32 { return false }
+    }
+    true
+}
+
+priv fn validate_recipe(r: Recipe) -> Validation {
+    if r.bootstrap.len() == 0u64 { return .Bootstrap }
+    if r.bootstrap.len() != 1u64 { return .Conflict }
+    if !version(r.sdk, false) { return .SDK }
+    if r.operations.len() > 7u64 { return .OperationSet }
+    let seen: Vec<Operation> = []
+    for op in r.operations {
+        for other in seen { if op == other { return .OperationSet } }
+        seen.push(op)
+    }
+    if r.assets.len() == 0u64 || r.assets.len() > 64u64 { return .HostFile }
+    let i = 0u64
+    for asset in r.assets {
+        if asset.file.len() == 0u64 || asset.file.len() > 255u64 { return .HostFile }
+        for part in asset.file.split("/") { if !segment(part) { return .HostFile } }
+        let j = 0u64
+        while j < i {
+            if r.assets[j].file == asset.file { return .HostFile }
+            j += 1u64
+        }
+        if !hex(asset.sha256, 64u64) { return .Digest }
+        if !hex(asset.abi, 64u64) { return .ABI }
+        i += 1u64
+    }
+    .Valid
+}
+
+/// Validate declarations before resolving any host resources.
+pub fn validate(m: Manifest) -> Validation {
+    if m.schema != 1u32 { return .Schema }
+    if m.contract != 1u32 { return .Major }
+    if m.id.len() > 64u64 || !segment(m.id) || !hex(m.revision, 40u64) { return .Identity }
+    if !version(m.version, true) { return .Version }
+    if m.compilers.len() == 0u64 || m.compilers.len() > 16u64 { return .Compiler }
+    let i = 0u64
+    for pin in m.compilers {
+        if !version(pin, true) { return .Compiler }
+        let j = 0u64
+        while j < i {
+            if m.compilers[j] == pin { return .Compiler }
+            j += 1u64
+        }
+        i += 1u64
+    }
+    if m.recipes.len() == 0u64 || m.recipes.len() > 6u64 { return .TargetSet }
+    let seen: Vec<Target> = []
+    for recipe in m.recipes {
+        for target in seen { if recipe.target == target { return .TargetSet } }
+        seen.push(recipe.target)
+        let result = validate_recipe(recipe)
+        if !(result is .Valid) { return result }
+    }
+    .Valid
+}
+
+/// The build host supplies actual digests from its verified artifact store.
+pub fn verify_assets(m: Manifest, target: Target, inspect: |str| -> Option<Asset>) -> Validation {
+    let result = validate(m)
+    if !(result is .Valid) { return result }
+    for r in m.recipes {
+        if r.target == target {
+            for asset in r.assets {
+                if inspect(asset.file) is .Some(actual) {
+                    if actual.file != asset.file { return .HostFile }
+                    if actual.sha256 != asset.sha256 { return .Digest }
+                    if actual.abi != asset.abi { return .ABI }
+                } else { return .Missing }
+            }
+            return .Valid
+        }
+    }
+    .TargetSet
+}
