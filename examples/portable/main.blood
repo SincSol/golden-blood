@@ -1,0 +1,6 @@
+namespace portable
+
+/// Desktop runner for the same portable entry used by library builds.
+pub fn main() -> u8 {
+    if probe() == 42 { 0 } else { 1 }
+}

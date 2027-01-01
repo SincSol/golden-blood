@@ -1,6 +1,6 @@
 # Portable application guide
 
-The examples use Blood 0.0.30. Desktop CI builds the portable library and runs the workspace tests. The Web job invokes the exported probe in Node. iOS and Android CI check unsigned arm64 outputs. A cross-build does not establish native lifecycle or screen behavior. Keep UI ownership with the selected adapter.
+The examples use Blood 0.0.30. Desktop CI runs the portable executable and workspace tests. The Web job invokes the exported probe in Node. iOS and Android CI check unsigned arm64 outputs. A cross-build does not establish native lifecycle or screen behavior. Keep UI ownership with the selected adapter.
 
 ## Start and stop an app
 
