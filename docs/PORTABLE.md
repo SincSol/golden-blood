@@ -62,3 +62,9 @@ blood build --dev --frozen counter.desktop.main -o counter
 Use one of macos, windows or linux. Web and phone starters return GB202 in this version. A missing selection returns GB201. A pre-existing destination returns GB203 without modification. An I/O error after directory creation can leave a partial new directory. Inspect it before retrying elsewhere.
 
 The starter copies the exact [counter logic](../examples/counter/logic/count.blood), core sources and a separate [presentation](../templates/counter/presentation/main.blood). The presentation alone declares ui, ui.app, FFI and the relayout callback. Eleven dependencies in the [lock](../templates/counter/package.lock) resolve to Blood c28f0905. A frozen macOS build passed with that source. This validates assembly only. Upstream UI compilation may still compile native sources. No shipping or mobile support is implied.
+
+## Check changed files
+
+In a generated app, run `golden check presentation/main.blood --json`. The CLI checks the existing presentation leaf only when it is the entire change set. Pass all changed paths relative to the app root. Example — `golden check logic/count.blood presentation/main.blood --json` broadens to the workspace because other packages consume the shared logic.
+
+Empty inputs, deleted files, manifests, unknown paths and compiler-like options all select a full frozen check. The JSON selection names the scope. On GB211 run the command in the fix field for compiler diagnostics. No caller-supplied filename is passed through to a shell. Run `python3 -B apps/golden-cli/check/test_check.py ./golden` to compare six verdicts with the full compiler.
