@@ -1,0 +1,36 @@
+name: Reproducible problem
+description: Report a non-sensitive defect in a tool, probe or documented workflow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is public. For a possible vulnerability, stop here and read the [security policy](https://github.com/SincSol/golden-blood/security/policy).
+        Remove secrets, full paths, device IDs, account names and private data.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the Golden Blood commit, Blood version, operating system, CPU architecture, SDK and UI library revision if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction
+      description: Give minimal commands or actions from a clean checkout and identify the target.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Include the exit code, a short sanitized diagnostic and what you could not verify.
+    validations:
+      required: true
+  - type: checkboxes
+    id: disclosure
+    attributes:
+      label: Public report
+      options:
+        - label: I removed private data and this report contains no vulnerability details.
+          required: true
