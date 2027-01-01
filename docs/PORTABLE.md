@@ -76,3 +76,9 @@ Run `golden doctor --json` or specify `--ui blood-ui --target macos`. The target
 GB223 indicates missing Metal SDK, Direct3D 12 and DirectWrite, or wgpu-native files. GB224 means sha256sum could not confirm the [Linux recipe](../.github/workflows/counters.yml). The [v29.0.1.1 archive](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1) SHA-256 is `95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a`. Compare the installed shared object and both headers against the [three member digests](../apps/golden-cli/doctor/inspect.blood) measured from that archive. No native archive is required by this check on Apple or Windows.
 
 Run `blood test apps/golden-cli/doctor/inspect_tests.blood`. This checks installation, without probing a display, driver, GPU or running application. On the development Mac a normal invocation returned GB000 and removing Blood from PATH returned GB221.
+
+## Resolve a target before a build
+
+The [starter resolver](../apps/golden-cli/targets/resolve.blood) allows the pinned Blood 0.0.30 desktop recipe without plugins. New can create this source on any desktop. Doctor and build additionally require the selected desktop and available SDK. No plugin recipe is qualified. Foreign SDK selection returns GB206. Missing combinations return GB202 with the same alternative for new, doctor and build.
+
+For the generated counter, use `golden build --dev --json` after fetching the locked graph. This preview requires the exact generated configuration and fixed entry. It does not parse custom TOML, package a release or qualify an adapter. Run `python3 -B apps/golden-cli/targets/test_resolver.py ./golden` for all twelve refusals without a compiler. Repeat against the complete build command in M8-01.
