@@ -1,0 +1,91 @@
+namespace loop_probe
+
+extern service Worker {
+    fn start(handle: u64) -> i32 = "gb_probe_start"
+    fn join() -> i32 = "gb_probe_join"
+    fn descriptor() -> i32 = "gb_probe_descriptor"
+    fn signal() -> i32 = "gb_probe_signal"
+    fn dispose() = "gb_probe_dispose"
+}
+
+priv fn apply(mut total: u64, move value: u64, mut _cmds: ui.Cmds<u64>) {
+    total += value
+}
+
+priv fn received(window: ui.Window, kind: u32) -> bool needs { ui.WindowHost } {
+    let events = std.buf.filled<ui.engine.HostEvent>(16, ui.engine.HostEvent {
+        kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64
+    })
+    let tries = 0u64
+    while tries < 4u64 {
+        let items = std.buf.slice_mut<ui.engine.HostEvent>(mut events, 0u64, 16u64)
+        let n = window.poll(500u64, mut items)
+        let i = 0u64
+        while i < n {
+            if items[i].kind == kind { return true }
+            i += 1u64
+        }
+        tries += 1u64
+    }
+    false
+}
+
+priv fn check_window(mut window: ui.Window) -> u8 needs { ui.WindowHost, Worker } {
+    if !window.post_event(60001u32, 0u32, 0, 0) || !received(window, 60001u32) { return 21 }
+    let fd = Worker.descriptor()
+    defer Worker.dispose()
+    if fd < 0i32 { return 22 }
+    let watch = window.watch_fd(fd, 60002u32)
+    if move watch is .Some(w) {
+        defer w.close()
+        if Worker.signal() != 1i32 || !received(window, 60002u32) { return 23 }
+        w.close()
+        if w.rearm() { return 24 }
+    } else if Worker.signal() != -1i32 { return 25 }
+    if Worker.start(window.host_handle()) != 1i32 { return 26 }
+    let seen = received(window, 60003u32)
+    if Worker.join() != 1i32 || !seen { return 27 }
+    0
+}
+
+priv fn probe() -> u8 needs { ui.WindowHost, Worker } {
+    let runner = ui.app.Runner.open_headless<u64, u64>()
+    defer runner.close()
+    runner.set_idle_wait_ms(0u64)
+    let count = 0u64
+    if runner.send(mut count, 1u64, 1u64, apply) || count != 0u64 { return 19 }
+    if Worker.start(0u64) != 1i32 || Worker.join() != 0i32 { return 18 }
+    let _ = runner.next(mut count,
+        { _s, mut shell => shell.window(1u64, "Loop probe", 120.0, 80.0) },
+        { _id, _s, mut _view => {} }, apply)
+    if !runner.is_open(1u64) { return 20 }
+    let handle = runner.window_handle(1u64)
+    let code = 28u8
+    let _ = runner.with_window(1u64, { mut window => code = check_window(mut window) })
+    if code != 0u8 { return code }
+    if !runner.send(mut count, 1u64, 1u64, apply) || count != 1u64 { return 29 }
+    if Worker.start(handle) != 1i32 { return 30 }
+    runner.close()
+    let race = Worker.join()
+    if race != 0i32 && race != 1i32 { return 31 }
+    if Worker.start(handle) != 1i32 || Worker.join() != 0i32 { return 32 }
+    if runner.send(mut count, 1u64, 1u64, apply) || count != 1u64 { return 33 }
+    0
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, Worker } {
+        probe()
+    }
+}
+test "an unattached result is rejected even without graphics" {
+    provide { ui.WindowHost, Worker } {
+        let r = ui.app.Runner.open_headless<u64, u64>()
+        defer r.close()
+        let count = 0u64
+        assert !r.send(mut count, 1u64, 1u64, apply)
+        assert count == 0u64
+        assert Worker.start(0u64) == 1i32
+        assert Worker.join() == 0i32
+    }
+}
