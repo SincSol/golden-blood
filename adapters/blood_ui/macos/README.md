@@ -24,9 +24,18 @@ Both stages must pass. A non-graphical host cannot supply this receipt.
 The Objective-C syntax check, Blood check, one focused test and development
 link passed on macOS 26.6.2 arm64. Live execution returned 11 before
 opening a window with IOSurfaceSharedEventAddEventListener failure
-10000003. Menu lifetime, visibility and timing remain UNVERIFIED.
+10000003. [Two hosted runs](../../../bench/results/presentation/#startup-and-dispatch)
+passed the menu and visibility checks. The first failed startup timing.
+The second missed two extra frame deadlines.
 On a display host confirm two hide and show cycles, a single increment
 and quit. Codes 12–14 indicate menu attachment or identity failure.
 15–18 indicate action, delivery or shutdown failure. 19–20 mean initial
 visibility or native hide failed. This integration
 fixture is separate from the normal developer edit loop.
+
+After the timed scene, the live probe starts one extra bare and one
+extra attached process with [Metal tracing](https://github.com/anomalyco/blood/blob/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309/pkg/ui/mac/metal_mac.m#L722).
+Compare permit_us, drawable_us and encode_commit_us for the second
+two-frame group with the other groups. Both initial jobs showed a stall
+on the fourth presentation. Tracing adds work. Neither diagnostic launch
+contributes to the 20 pairs or changes their verdict.

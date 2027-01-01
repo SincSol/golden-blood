@@ -102,3 +102,79 @@ test "first dispatch wave uses the existing bounded storage" {
     let disabled = pool(0u64)
     assert admit(mut disabled, 0u64) is .Busy
 }
+
+test "out of order finishes preserve the result queue across the last slot" {
+    let p = pool(3u64)
+    for i in 1u64..4u64 { assert admit(mut p, i) is .Accepted(_) }
+    for i in 1u64..4u64 {
+        let job = take(mut p) ?? { assert false; return }
+        assert job.id == i && job.input == i
+    }
+    assert finish(mut p, 3u64, 30u64) is .Wake
+    assert cancel(mut p, 1u64) is .Buffered
+    assert finish(mut p, 1u64, 10u64) is .Buffered
+    assert finish(mut p, 2u64, 20u64) is .Buffered
+    let third = receive(mut p) ?? { assert false; return }
+    let first = receive(mut p) ?? { assert false; return }
+    let second = receive(mut p) ?? { assert false; return }
+    assert third.id == 3u64 && third.result is .Value(30u64)
+    assert first.id == 1u64 && first.result is .Cancelled
+    assert second.id == 2u64 && second.result is .Value(20u64)
+    assert receive(mut p) is .None && reserved(p) == 0u64
+    assert finish(mut p, 2u64, 20u64) is .Stale
+}
+
+test "serial dispatch stays inline until the next reservation" {
+    let p = pool(1u64)
+    let bytes = retained_bytes(p)
+    assert bytes == std.mem.size_of<Pool>()
+    for id in 1u64..17u64 {
+        assert admit(mut p, id) is .Accepted(_)
+        assert reserved(p) == 1u64 && pending(p) == 0u64
+        assert cancel(mut p, id + 1u64) is .Stale
+        if id == 1u64 {
+            assert cancel(mut p, id) is .Wake
+        } else {
+            assert take(mut p) is .Some(_) && active(p) == 1u64
+            assert take(mut p) is .None && receive(mut p) is .None
+            assert finish(mut p, id - 1u64, 0u64) is .Stale
+            if id == 2u64 {
+                assert cancel(mut p, id) is .Buffered
+                assert cancel(mut p, id) is .Stale
+            }
+            assert finish(mut p, id, 42u64) is .Wake
+        }
+        assert finish(mut p, id, 0u64) is .Stale
+        assert active(p) == 0u64 && reserved(p) == 1u64 && pending(p) == 1u64
+        let answer = receive(mut p) ?? { assert false; return }
+        assert answer.id == id && reserved(p) == 0u64 && retained_bytes(p) == bytes
+        if id <= 2u64 { assert answer.result is .Cancelled }
+        else { assert answer.result is .Value(42u64) }
+    }
+}
+
+test "queue expansion preserves each outstanding serial state" {
+    for stage in 0u64..3u64 {
+        let p = pool(1u64)
+        assert admit(mut p, 12u64) is .Accepted(1u64)
+        if stage > 0u64 {
+            assert take(mut p) is .Some(_)
+            assert cancel(mut p, 1u64) is .Buffered
+        }
+        if stage == 2u64 { assert finish(mut p, 1u64, 5u64) is .Wake }
+        assert admit(mut p, 15u64) is .Accepted(2u64) && reserved(p) == 2u64
+        if stage == 0u64 { assert cancel(mut p, 1u64) is .Wake }
+        if stage == 1u64 {
+            assert take(mut p) is .None
+            assert finish(mut p, 1u64, 5u64) is .Wake
+        }
+        let job = take(mut p) ?? { assert false; return }
+        assert job.id == 2u64 && job.input == 15u64
+        assert finish(mut p, 2u64, 25u64) is .Buffered
+        let first = receive(mut p) ?? { assert false; return }
+        let second = receive(mut p) ?? { assert false; return }
+        assert first.id == 1u64 && first.result is .Cancelled
+        assert second.id == 2u64 && second.result is .Value(25u64)
+        assert reserved(p) == 0u64
+    }
+}
