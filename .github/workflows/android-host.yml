@@ -40,3 +40,5 @@ jobs:
           python3 -B bench/hosts/android/check.py blood-src zrowui --ndk "$ANDROID_HOME/ndk/27.3.13750724"
       - name: Reject stale Activity results and duplicate back responses
         run: python3 -B bench/hosts/android/trace.py
+      - name: Verify launch owners in unsigned arm64 packages
+        run: python3 -B bench/hosts/android/unsigned.py blood-src zrowui --sdk "$ANDROID_HOME"
