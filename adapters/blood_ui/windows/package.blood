@@ -1,0 +1,14 @@
+Package {
+    name: "windows_counter"
+    caps: []
+    deps: [
+        Dep { name: "ui", allow_ffi: true }
+        Dep { name: "ui.app" }
+        Dep { name: "counter.logic" }
+        Dep { name: "golden.contract" }
+    ]
+    ffi: Ffi {
+        symbols: ["gb_probe_*"]
+        common: Link { c_sources: ["worker.c"] }
+    }
+}
