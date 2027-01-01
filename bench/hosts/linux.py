@@ -88,6 +88,7 @@ def measure(name, seconds, out):
     compiler = subprocess.check_output(["blood", "--version"], text=True).strip()
     if not compiler.startswith("blood 0.0." + version + " "):
         raise RuntimeError("Unexpected compiler")
+    env = dict(os.environ, BLOOD_CACHE_DIR=str(out / "store"), BLOOD_JOBS="1")
     if name == "blood-src":
         entry = "ui.app.baseline.main"
         target = root / "pkg/ui/app/counter.blood"
@@ -95,7 +96,7 @@ def measure(name, seconds, out):
             dest.write(Path("examples/probes/counter.blood").read_bytes())
     else:
         lock = (root / "package.lock").read_bytes()
-        subprocess.run(["blood", "pkg", "fetch"], cwd=root, check=True)
+        subprocess.run(["blood", "pkg", "fetch"], cwd=root, env=env, check=True)
         if lock != (root / "package.lock").read_bytes():
             raise RuntimeError("Partner lock changed")
     emit(library=name, entry=entry, pin=revision, compiler=compiler)
@@ -103,8 +104,7 @@ def measure(name, seconds, out):
     for phase in ("fresh", "warm"):
         start = time.perf_counter_ns()
         subprocess.run(["blood", "build", "--dev", "--frozen", entry, "-o", binary],
-                       cwd=root, check=True, env=dict(os.environ, BLOOD_CACHE_DIR=str(out / "store"),
-                                                     BLOOD_JOBS="1"))
+                       cwd=root, check=True, env=env)
         emit(phase=phase, elapsed_ns=time.perf_counter_ns() - start, size=binary.stat().st_size,
              sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
     if name == "zrowui":

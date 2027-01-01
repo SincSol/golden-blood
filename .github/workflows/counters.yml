@@ -75,4 +75,4 @@ jobs:
         run: |
           clang-19 --version
           uname -sm
-          xvfb-run -a -s "-screen 0 1024x768x24" python3 -B bench/hosts/linux.py ${{ matrix.host }} --seconds ${{ github.event_name == 'workflow_dispatch' && 600 || 10 }}
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 -B bench/hosts/linux.py ${{ matrix.host }} --seconds ${{ github.event_name != 'pull_request' && 600 || 10 }}
