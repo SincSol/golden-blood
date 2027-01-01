@@ -28,6 +28,12 @@ function submit(instances, count, batch, length) {
 }
 
 const sink = {
+  // Test double. The sink supplies placeholder metrics and no glyphs.
+  text_measure(_font, size, _weight, _bytes, length, out) {
+    const metrics = new Float32Array(instance.exports.memory.buffer, Number(out), 3)
+    metrics.set([Number(length) * size / 2, size * 0.75, size * 0.25])
+  },
+  text_raster_glyph() { return 0 },
   host_clock_ms: () => performance.now(),
   host_log() {}, host_set_cursor() {}, host_play_cue() {},
   gl_upload_atlas(id, x, y, width, height, depth, at, bytes) {
@@ -44,8 +50,9 @@ const sink = {
   gl_forget_shader() {}
 }
 const imports = Object.create(null)
-for (const { name, module: source, kind } of WebAssembly.Module.imports(module)) {
-  if (kind !== 'function' || !Object.hasOwn(sink, name)) throw Error('Unsupported import ' + source + '.' + name)
+const required = WebAssembly.Module.imports(module)
+for (const { name, module: source, kind } of required) {
+  if (kind !== 'function' || !Object.hasOwn(sink, name)) throw Error('Unsupported import ' + source + '.' + name + ' in ' + JSON.stringify(required))
   imports[source] ??= Object.create(null)
   imports[source][name] = sink[name]
 }

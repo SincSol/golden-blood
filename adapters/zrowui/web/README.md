@@ -12,8 +12,7 @@ Run `node adapters/zrowui/web/test.mjs` for the deterministic trace.
 Pass the compiled demo module path to additionally check the actual
 exports. The [workflow](../../../.github/workflows/partner-web.yml)
 builds that module with Blood 0.0.28. This verifies ABI names alongside
-the controlled callback test. WebGL drawing, device timing and complete
-renderer release still need a real browser host.
+the controlled callback test. The following replay adds real browser lifecycle coverage.
 
 ## WebGL handoff
 
@@ -26,7 +25,8 @@ visibility changes. On restore the previous lease must fail. Resize must
 produce another frame. Closing twice must release the instance and delete
 every buffer once. Unknown imports and custom shader requests stop the test.
 
-The sink inspects transfers only. It cannot present the partner's shaders,
+The sink uses [test metrics and empty glyphs](https://github.com/StringNick/zrowui/blob/82a923a3f997e45214d17cb4e84adb0e420b96d8/pkg/text_engine/wasm_backend.blood#L190).
+It inspects transfers only. It cannot present the partner's shaders,
 measure first visible content or establish frame pacing. Those checks
 require a compatible renderer. Keep the rendering claim UNVERIFIED.
 
