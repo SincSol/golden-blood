@@ -103,3 +103,11 @@ identify transient workers or attribute specific wakeups. Retained threads
 are flagged even if bare Blood retains them too. Require a scheduler trace
 to attribute any excess. Run `python3 -B bench/runtime/test_workers.py`
 to verify limit handling. The probe has no device or UI coverage.
+
+On Windows run `pwsh -NoProfile -File bench/runtime/windows_workers.ps1`.
+Use the same ready, joined and release sequence as the Unix probe. Compare
+the thread identities inside each child before the burst with the two
+snapshots after it ends. Fail on any surviving new thread even if another
+thread has left. Only counts, final working set, elapsed milliseconds and
+the change in CPU time in 100 ns units enter the log. The five-second
+sample cannot establish wake attribution or long-run memory stability.
