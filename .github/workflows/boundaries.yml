@@ -1,0 +1,29 @@
+name: UI boundary
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Blood 0.0.30 reports one manifest graph for all targets. Native linkage
+  # and runtime behavior are outside this check. See CONTRIBUTING.md.
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py
+      - run: python3 -B tools/ci/test_boundaries.py
+      - run: python3 -B tools/ci/boundaries.py
