@@ -20,19 +20,30 @@ Variant | Target | Blood | Host pin | Runner | Evidence
 blood-ui | linux | 0.0.30 | [c28f0905](https://github.com/anomalyco/blood/tree/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309) | ubuntu-24.04 Xvfb | [visible input and four paired runs](https://github.com/SincSol/golden-blood/actions/runs/53189282485/job/164710661878)
 blood-ui | windows | 0.0.30 | [c28f0905](https://github.com/anomalyco/blood/tree/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309) | windows-2025 offscreen | [worker quit and stale refusal](https://github.com/SincSol/golden-blood/actions/runs/53187533314/job/164705114591)
 blood-ui | web | 0.0.30 | [c28f0905](https://github.com/anomalyco/blood/tree/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309) | Chrome 158.0.8127.88 | [hide, show, refresh, zero retired listeners](https://github.com/SincSol/golden-blood/actions/runs/53189667019/job/164711867159)
-zrowui | web | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a923a3f997e45214d17cb4e84adb0e420b96d8) | Node, simulated exports | [compiled ABI and separate turn fixture](https://github.com/SincSol/golden-blood/actions/runs/53187355716/job/164704552315)
-raktui-plain | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [click and close](https://github.com/SincSol/golden-blood/actions/runs/53187767422/job/164705858284)
-raktui-patched | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [click and close](https://github.com/SincSol/golden-blood/actions/runs/53187767422/job/164705858654)
-raktui-patched | web | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | Node, timer fixture | [compiled page and asset integrity](https://github.com/SincSol/golden-blood/actions/runs/53188125571/job/164707018750)
+zrowui | web | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a923a3f997e45214d17cb4e84adb0e420b96d8) | Chrome 158.0.8127.88 SwiftShader | [Wasm transfers, tab restore and buffer release](https://github.com/SincSol/golden-blood/actions/runs/53196486518/job/164733591482)
+raktui-plain | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [worker wake, stale refusal and separate visible click](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789062)
+raktui-patched | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [worker wake, stale refusal and separate visible click](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789476)
+raktui-patched | web | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | Chrome 158.0.8127.88 SwiftShader | [WebGL2 click, restore, reload and 20 pairs](https://github.com/SincSol/golden-blood/actions/runs/53196112892/job/164732373126)
 zrowui | linux | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a923a3f997e45214d17cb4e84adb0e420b96d8) | ubuntu-24.04 | [WindowSet and queued close, rendering disabled](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618820)
 zrowui | windows | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a923a3f997e45214d17cb4e84adb0e420b96d8) | windows-2025 | [WindowSet via reduced headless link](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618511)
+raktui-plain | windows | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | windows-2025 offscreen | [worker increment, cancel and stale refusal](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789288)
+raktui-patched | windows | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | windows-2025 offscreen | [worker increment, cancel and stale refusal](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789321)
+blood-ui | macos | 0.0.30 | [c28f0905](https://github.com/anomalyco/blood/tree/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309) | macos-15 arm64 | [menu and quit passed, startup failed](https://github.com/SincSol/golden-blood/actions/runs/53193879866/job/164725262212)
 
 [Original Linux guard and input](https://github.com/SincSol/golden-blood/actions/runs/53186258805/job/164701113859) and
 [the isolated surface trace](https://github.com/SincSol/golden-blood/actions/runs/53187033432/job/164703540010) complement these runs.
-The Chrome case obtains actual visibility changes by switching tabs. The
+The Blood UI Chrome case obtains actual visibility changes by switching tabs. The
 input itself is a controlled event delivered to the Wasm surface. The
 report reads the surface text and inspects listener cleanup. It does not
 measure a GPU-presented frame.
+
+RaktUI used WebDriver input and the toolkit renderer. The attached
+browser added 2.8 ms at p95 through WebGL finish. The Linux desktop
+samples used one CPU tick for plain and two for patched over two
+seconds, each at 100 ticks per second. These are standalone app costs.
+Windows exercised offscreen delivery only. The zrowui browser trace
+used test font metrics and transferred batches without drawing. It
+cannot establish visual parity or frame budgets.
 
 The [short Linux pairs](../bench/results/linux-x64/counter.jsonl) use
 the [X11 method](../bench/runtime/#short-x11-comparison). Each row has
@@ -48,8 +59,8 @@ Pair | First nonblank detection difference in ms | End RSS difference in bytes
 3 | 0.317 | -126976
 
 Missing proof includes minimum OS, exact graphics driver, live conformance,
-runtime budgets and maintenance commitments. macOS has local build evidence
-only for these integrations. Unsigned phone libraries are not running apps.
+runtime budgets and maintenance commitments. The AppKit menu passed on macOS 15. Its first
+run exceeded the added startup limit by 36.729 ms. Unsigned phone libraries are not running apps.
 See [iOS](../bench/hosts/ios/) and [Android](../bench/hosts/android/).
 
 ## Publication rule
@@ -58,7 +69,9 @@ Run `python3 -B bench/hosts/test_compatibility.py` and
 `python3 -B bench/hosts/compatibility.py` after reviewing each job and
 its source revision. The [ledger](../bench/hosts/compatibility.json)
 retains full pins. An absent receipt or a change of identity demotes the
-entry. Links identify reviewed workflow runs. Offline validation checks
+entry. A recorded failure (a kind beginning with `failed-`) blocks
+promotion even with all other receipts present. Links identify reviewed
+workflow runs. Offline validation checks
 structure and the published result, not the contents of a remote log.
 Keep only the selected tuple per variant and target in this table.
 
