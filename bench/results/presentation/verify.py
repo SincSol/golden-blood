@@ -45,11 +45,11 @@ def verify(name):
     try:
         gate(summary)
     except RuntimeError:
-        if name != "windows-initial":
+        if name not in ("windows-initial", "macos-initial"):
             raise
     else:
-        if name == "windows-initial":
-            raise ValueError("The recorded Windows regression must fail")
+        if name in ("windows-initial", "macos-initial"):
+            raise ValueError(f"The recorded {name} regression must fail")
     if summary != record["summary"]:
         raise ValueError("Summary changed for job " + str(record["job"]))
     print(name, summary)
@@ -57,5 +57,5 @@ def verify(name):
 
 if __name__ == "__main__":
     worker_checkpoints()
-    for target in ("chrome", "linux", "windows-initial", "windows"):
+    for target in ("chrome", "linux", "macos-initial", "windows-initial", "windows"):
         verify(target)
