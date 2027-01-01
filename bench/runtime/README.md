@@ -105,7 +105,15 @@ to attribute any excess. Run `python3 -B bench/runtime/test_workers.py`
 to verify limit handling. The probe has no device or UI coverage.
 
 On Windows run `pwsh -NoProfile -File bench/runtime/windows_workers.ps1`.
-Use the same ready, joined and release sequence as the Unix probe. Compare
+Build both executables before launching either child. Record both ready
+counts and leave both blocked for eight seconds before taking the
+pre-work snapshot. This separates startup from the first 128 requests.
+[An earlier bare run](https://github.com/SincSol/golden-blood/actions/runs/53196486511/job/164733595897)
+went from four threads to six. It stopped before reporting the attached
+lane. The cause of those extra threads is UNVERIFIED. Collect both final
+snapshots before releasing either child or reporting a budget failure.
+Require zero additional CPU time during the five-second interval and at
+most 5 MB additional working set at both endpoints. Compare
 the thread identities inside each child before the burst with the two
 snapshots after it ends. Fail on any surviving new thread even if another
 thread has left. Only counts, final working set, elapsed milliseconds and
