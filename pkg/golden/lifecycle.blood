@@ -1,0 +1,59 @@
+namespace golden
+
+/// Owner-thread input. Close is valid even when startup failed.
+@derive(Copy)
+pub enum Signal { Start, Suspend, Resume, Close }
+
+/// The app retains its domain data across suspension.
+@derive(Copy)
+pub enum Phase { Cold, Ready, Suspended, Stopped }
+
+/// Invoke an app callback only for Changed. Repeated notifications are harmless.
+@derive(Copy)
+pub enum Transition { Changed, Duplicate, Invalid, Stopped }
+
+/// The host provides startup arguments once, without implicit process access.
+pub struct App {
+    priv phase: Phase,
+    priv arguments: Vec<str>,
+}
+
+pub fn launch(move arguments: Vec<str>) -> App {
+    App { phase: .Cold, arguments: move arguments }
+}
+
+pub fn phase(app: App) -> Phase { app.phase }
+
+pub fn argument(app: App, index: u64) -> Option<str> {
+    if index >= app.arguments.len() { return .None }
+    .Some(app.arguments[index].clone())
+}
+
+/// A changed transition authorizes one notification on the owner thread.
+pub fn advance(mut app: App, input: Signal) -> Transition {
+    if input is .Close {
+        if app.phase is .Stopped { return .Duplicate }
+        app.phase = .Stopped
+        return .Changed
+    }
+    if app.phase is .Stopped { return .Stopped }
+    match input {
+        .Start => {
+            if app.phase is .Ready { return .Duplicate }
+            if app.phase is .Suspended { return .Invalid }
+            app.phase = .Ready
+        },
+        .Suspend => {
+            if app.phase is .Suspended { return .Duplicate }
+            if app.phase is .Cold { return .Invalid }
+            app.phase = .Suspended
+        },
+        .Resume => {
+            if app.phase is .Ready { return .Duplicate }
+            if app.phase is .Cold { return .Invalid }
+            app.phase = .Ready
+        },
+        .Close => return .Invalid,
+    }
+    .Changed
+}

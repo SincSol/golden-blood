@@ -64,7 +64,13 @@ def build(platform, temp):
             f"Expected rejection of {wrong}, got {message}")
     print(f"Rejected {wrong}")
     subprocess.run([*args, platform + "-arm64"], cwd=FIXTURE, check=True)
-    (check_ios if ios else check_android)(path)
+    inspect = check_ios if ios else check_android
+    inspect(path)
+    portable = temp / ("portable.a" if ios else "libportable.so")
+    subprocess.run(["blood", "build", "--dev", "--frozen", "--emit",
+                    "staticlib" if ios else "cdylib", "portable", "-o", portable,
+                    "--target", platform + "-arm64"], cwd=FIXTURE.parents[1], check=True)
+    inspect(portable)
 
 
 if __name__ == "__main__":
