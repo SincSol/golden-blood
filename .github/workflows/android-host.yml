@@ -1,0 +1,40 @@
+name: Android host ownership
+on:
+  pull_request:
+    branches: [main]
+    paths: [bench/hosts/android/**, .github/workflows/android-host.yml]
+  push:
+    branches: [main]
+    paths: [bench/hosts/android/**, .github/workflows/android-host.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ownership:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: blood-src
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: StringNick/zrowui
+          ref: 82a923a3f997e45214d17cb4e84adb0e420b96d8
+          path: zrowui
+      - name: Check JNI registrations and arm64 Android entry points
+        run: |
+          python3 -B bench/hosts/android/check.py blood-src zrowui --ndk "$ANDROID_HOME/ndk/27.3.13750724"
