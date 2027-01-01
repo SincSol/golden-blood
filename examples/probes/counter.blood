@@ -1,0 +1,20 @@
+namespace ui.app.baseline
+
+@derive(Copy, Eq) pub enum Action { Increment }
+@derive(Copy) pub struct Total { value: u64 = 0 }
+
+fn draw(total: Total, mut view: ui.View<Action>) {
+    view.col("probe", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+        v.button("increment", "Count ${total.value}", Action.Increment)
+    }
+}
+
+fn update(mut total: Total, move _message: Action, mut _commands: ui.Cmds<Action>) {
+    total.value += 1
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Counter", 480.0, 320.0, Total {}, draw, update)
+    }
+}
