@@ -7,6 +7,7 @@ extern uint64_t blood_ui_post_event(uint64_t, uint64_t, uint64_t, int64_t, int64
 @interface GBCounterAction : NSObject
 @property(nonatomic) uint64_t handle;
 @property(nonatomic, weak) NSMenu *bar;
+@property(nonatomic, weak) NSWindow *counter;
 @property(nonatomic, weak) id<NSApplicationDelegate> owner;
 @property(nonatomic, strong) NSMenuItem *item;
 @property(nonatomic) BOOL pending;
@@ -29,6 +30,12 @@ int32_t gb_menu_attach(uint64_t handle) {
     NSMenu *menu = bar.itemArray.firstObject.submenu;
     if (!menu) return 0;
     GBCounterAction *action = [GBCounterAction new];
+    for (NSWindow *window in NSApp.windows) {
+        if (![window.title isEqualToString:@"Counter"]) continue;
+        if (action.counter) return 0;
+        action.counter = window;
+    }
+    if (!action.counter) return 0;
     action.bar = bar;
     action.owner = NSApp.delegate;
     action.handle = handle;
@@ -44,6 +51,12 @@ int32_t gb_menu_attached(void) {
     if (![NSThread isMainThread] || !installed) return 0;
     return installed.bar && installed.owner && installed.bar == NSApp.mainMenu &&
         installed.owner == NSApp.delegate && installed.item.menu.supermenu == installed.bar;
+}
+
+// The same native window must survive both hide/restore cycles.
+int32_t gb_menu_visible(void) {
+    if (!gb_menu_attached() || !installed.counter) return -1;
+    return installed.counter.isVisible ? 1 : 0;
 }
 
 int32_t gb_menu_press(void) {

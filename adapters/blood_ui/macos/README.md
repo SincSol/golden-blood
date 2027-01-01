@@ -9,20 +9,17 @@ installation, delegate replacement, menu replacement and stale dispatch.
 Remove just the owned item before runner shutdown. The marker 60004 is
 private to this test app.
 
-With Blood 0.0.30 and a clean disposable checkout of the commit above,
-set BLOOD_SOURCE to the checkout. From the Golden repository run
+Use Blood 0.0.30 with a clean source checkout at the commit above. Run
+`python3 -B adapters/blood_ui/macos/probe.py "$BLOOD_SOURCE"` to compile
+the two benchmark variants, syntax-check AppKit, verify behavior without
+menu authority and build the counter. The checkout stays unchanged.
 
-```sh
-mkdir "$BLOOD_SOURCE/apps/mac_counter"
-cp -R examples/counter/logic "$BLOOD_SOURCE/apps/logic"
-cp examples/counter/macos/main.blood adapters/blood_ui/macos/menu.m adapters/blood_ui/macos/package.blood "$BLOOD_SOURCE/apps/mac_counter/"
-cd "$BLOOD_SOURCE"
-xcrun clang -fobjc-arc -Wall -Werror -fsyntax-only apps/mac_counter/menu.m
-blood check apps/mac_counter/main.blood
-blood test apps/mac_counter/main.blood -k "no application means"
-blood build --dev mac_counter.main -o mac-counter
-./mac-counter
-```
+On a graphical Mac with Metal, append `--live`. This opens temporary
+counter windows. Require the same window to become hidden and then
+visible twice. Reject duplicate counter windows, missing menu ownership
+or a second increment. After the counter quits cleanly, run the
+[paired presentation check](../../../bench/runtime/README.md#native-frame-comparison).
+Both stages must pass. A non-graphical host cannot supply this receipt.
 
 The Objective-C syntax check, Blood check, one focused test and development
 link passed on macOS 26.6.2 arm64. Live execution returned 11 before
@@ -30,5 +27,6 @@ opening a window with IOSurfaceSharedEventAddEventListener failure
 10000003. Menu lifetime, visibility and timing remain UNVERIFIED.
 On a display host confirm two hide and show cycles, a single increment
 and quit. Codes 12–14 indicate menu attachment or identity failure.
-15–18 indicate action, delivery or shutdown failure. This integration
+15–18 indicate action, delivery or shutdown failure. 19–20 mean initial
+visibility or native hide failed. This integration
 fixture is separate from the normal developer edit loop.

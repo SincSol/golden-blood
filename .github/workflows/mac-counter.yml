@@ -1,0 +1,37 @@
+name: AppKit counter
+on:
+  pull_request:
+    branches: [main]
+    paths: [adapters/blood_ui/macos/**, examples/counter/macos/**, examples/counter/presentation/**, .github/workflows/mac-counter.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appkit:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      BLOOD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 tools/ci/blood.py
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: upstream
+      - name: Probe the host before opening a native window
+        run: |
+          if xcrun swift -e 'import Metal; import Darwin; exit(MTLCreateSystemDefaultDevice() == nil ? 1 : 0)'; then
+            python3 -B adapters/blood_ui/macos/probe.py upstream --live
+            echo "Live AppKit counter and paired frame budgets passed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::UNVERIFIED Metal device unavailable. Compile checks only."
+            echo "UNVERIFIED. No usable Metal probe. Run on a graphical Mac." >> "$GITHUB_STEP_SUMMARY"
+            python3 -B adapters/blood_ui/macos/probe.py upstream
+          fi
