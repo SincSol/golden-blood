@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "8,683",
+  "message": "8,687",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -106,7 +106,7 @@
     "bench/reload/probe.py": 58,
     "bench/reload/runtime.py": 85,
     "bench/reload/visible.py": 94,
-    "bench/results/presentation/verify.py": 60,
+    "bench/results/presentation/verify.py": 64,
     "bench/runtime/bare/main.blood": 32,
     "bench/runtime/burst/main.blood": 33,
     "bench/runtime/compare.py": 54,
