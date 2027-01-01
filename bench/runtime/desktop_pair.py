@@ -23,9 +23,15 @@ def build(upstream, out):
                                   if not p.stem.endswith("_tests")]),
     ):
         folder = apps / name
-        folder.mkdir()
+        # Windows stages logic and the port for the earlier ordering test.
+        folder.mkdir(exist_ok=True)
         for stem in paths:
-            shutil.copyfile(ROOT / source / (stem + ".blood"), folder / (stem + ".blood"))
+            original = ROOT / source / (stem + ".blood")
+            target = folder / original.name
+            if not target.exists():
+                shutil.copyfile(original, target)
+            elif target.read_bytes() != original.read_bytes():
+                raise ValueError(f"Staged source mismatch for {name}/{stem}")
     dest = apps / "frame_probe"
     dest.mkdir()
     shutil.copyfile(SCENE / "scene.blood", dest / "scene.blood")
