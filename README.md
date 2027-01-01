@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/golden-blood-hero.gif" alt="Golden Blood — Your UI. Our foundation. An application framework for Blood targeting desktop, web and mobile. A hollow pixel-art golden droplet surrounded by orbiting gold pixels." width="1200">
+<img src="docs/assets/golden-blood-hero.gif" alt="Golden Blood — Your UI. Our foundation. An application framework for Blood targeting desktop, web and mobile. A hollow pixel-art golden droplet on a clean charcoal background." width="1200">
 
 # Golden Blood
 
