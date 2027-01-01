@@ -1,0 +1,20 @@
+namespace preview
+
+@derive(Copy)
+enum Msg { Increment }
+
+struct Model { current: Option<counter.logic.Counter> = .None }
+
+pub fn draw(s: Model, mut v: ui.View<Msg>) {
+    let n = counter.logic.value(s.current ?? counter.logic.initial())
+    v.col("counter", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut row =>
+        row.button("increment", "Count $n", Msg.Increment)
+    }
+}
+
+pub fn on(mut s: Model, move _action: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    let count = s.current ?? counter.logic.initial()
+    let _ = counter.logic.increment(mut count)
+    s.current = .Some(count)
+    move cmds
+}
