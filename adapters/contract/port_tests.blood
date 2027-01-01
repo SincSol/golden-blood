@@ -1,0 +1,35 @@
+namespace golden.contract
+
+test "cancel revokes queued work but still permits a single detach" {
+    let p = port()
+    assert attach(mut p, 7u64, 1u32, true) is .Ok
+    let visits = 0u64
+    if token(p) is .Some(t) {
+        assert attach(mut p, 8u64, 1u32, true) is .Duplicate
+        assert with_view(p, t, { _ => visits += 1u64 }) is .Ok
+        assert cancel(mut p, t) is .Ok
+        assert token(p) is .None
+        assert wake(p, t) is .Cancelled
+        assert with_view(p, t, { _ => visits += 1u64 }) is .Cancelled
+        assert detach(mut p, t) is .Ok
+        assert detach(mut p, t) is .Stale
+        assert attach(mut p, 7u64, 1u32, false) is .Ok
+        assert wake(p, t) is .Stale
+        assert cancel(mut p, t) is .Stale
+        assert detach(mut p, t) is .Stale
+        if token(p) is .Some(next) {
+            assert wake(p, next) is .Ok
+            assert with_view(p, next, { _ => visits += 1u64 }) is .Unsupported
+        } else { assert false }
+    } else { assert false }
+    assert visits == 1u64
+}
+
+test "refuse incompatible versions, zero IDs and generation rollover" {
+    let p = port()
+    assert attach(mut p, 1u64, 2u32, false) is .Incompatible
+    assert attach(mut p, 0u64, 1u32, false) is .Invalid
+    assert token(p) is .None
+    p.generation = std.u64.MAX
+    assert attach(mut p, 1u64, 1u32, true) is .Exhausted
+}

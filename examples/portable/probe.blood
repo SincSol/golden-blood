@@ -10,6 +10,13 @@ pub fn probe() -> i32 {
     if !(golden.advance(mut app, .Resume) is .Duplicate) { return 4 }
     if !(golden.advance(mut app, .Close) is .Changed) { return 5 }
     if !(golden.advance(mut app, .Close) is .Duplicate) { return 6 }
+    let owner = golden.contract.port()
+    if !(golden.contract.attach(mut owner, 1u64, 1u32, false) is .Ok) { return 7 }
+    if golden.contract.token(owner) is .Some(t) {
+        if !(golden.contract.cancel(mut owner, t) is .Ok) { return 8 }
+        if !(golden.contract.detach(mut owner, t) is .Ok) { return 9 }
+        if !(golden.contract.wake(owner, t) is .Stale) { return 10 }
+    } else { return 11 }
     42
 }
 

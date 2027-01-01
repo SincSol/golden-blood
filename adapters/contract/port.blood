@@ -1,0 +1,73 @@
+namespace golden.contract
+
+/// Each owner keeps one port for the life of its app. A new attachment retires old tokens.
+pub struct Port {
+    priv id: u64,
+    priv generation: u64,
+    priv active: bool,
+    priv cancelled: bool,
+    priv views: bool,
+}
+
+@derive(Copy)
+pub struct Token { priv id: u64, priv generation: u64 }
+
+@derive(Copy)
+pub enum Status { Ok, Incompatible, Unsupported, Duplicate, Stale, Cancelled, Exhausted, Invalid }
+
+pub fn port() -> Port {
+    Port { id: 0u64, generation: 0u64, active: false, cancelled: false, views: false }
+}
+
+/// A failed negotiation leaves the previous binding untouched.
+pub fn attach(mut owner: Port, id: u64, major: u32, views: bool) -> Status {
+    if major != 1u32 { return .Incompatible }
+    if id == 0u64 { return .Invalid }
+    if owner.active { return .Duplicate }
+    if owner.generation == std.u64.MAX { return .Exhausted }
+    owner.generation += 1u64
+    owner.id = id
+    owner.active = true
+    owner.cancelled = false
+    owner.views = views
+    .Ok
+}
+
+pub fn token(owner: Port) -> Option<Token> {
+    if !owner.active || owner.cancelled { return .None }
+    .Some(Token { id: owner.id, generation: owner.generation })
+}
+
+priv fn current(owner: Port, lease: Token) -> bool {
+    owner.active && owner.id == lease.id && owner.generation == lease.generation
+}
+
+/// Validate a queued wake again on the owner thread before delivery.
+pub fn wake(owner: Port, lease: Token) -> Status {
+    if !current(owner, lease) { return .Stale }
+    if owner.cancelled { return .Cancelled }
+    .Ok
+}
+
+/// Only the adapter resolves the borrowed view, synchronously inside visit.
+pub fn with_view(owner: Port, lease: Token, visit: |Token| -> ()) -> Status {
+    let status = wake(owner, lease)
+    if !(status is .Ok) { return status }
+    if !owner.views { return .Unsupported }
+    visit(lease)
+    .Ok
+}
+
+pub fn cancel(mut owner: Port, lease: Token) -> Status {
+    let status = wake(owner, lease)
+    if status is .Ok { owner.cancelled = true }
+    status
+}
+
+/// Only Ok permits a native detach. Cancelled leases still need one detach.
+pub fn detach(mut owner: Port, lease: Token) -> Status {
+    if !current(owner, lease) { return .Stale }
+    owner.active = false
+    owner.views = false
+    .Ok
+}
