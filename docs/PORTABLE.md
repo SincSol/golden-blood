@@ -68,3 +68,11 @@ The starter copies the exact [counter logic](../examples/counter/logic/count.blo
 In a generated app, run `golden check presentation/main.blood --json`. The CLI checks the existing presentation leaf only when it is the entire change set. Pass all changed paths relative to the app root. Example — `golden check logic/count.blood presentation/main.blood --json` broadens to the workspace because other packages consume the shared logic.
 
 Empty inputs, deleted files, manifests, unknown paths and compiler-like options all select a full frozen check. The JSON selection names the scope. On GB211 run the command in the fix field for compiler diagnostics. No caller-supplied filename is passed through to a shell. Run `python3 -B apps/golden-cli/check/test_check.py ./golden` to compare six verdicts with the full compiler.
+
+## Inspect desktop prerequisites
+
+Run `golden doctor --json` or specify `--ui blood-ui --target macos`. The target must match the current desktop. GB202 rejects unavailable combinations before invoking tools. GB221 means PATH lacks Blood 0.0.30. GB222 means the SDK is missing. On macOS select a macOS 15+ SDK with xcrun. On Windows use the SDK developer prompt with WindowsSdkDir and WindowsSDKVersion set. The current Linux x64 recipe uses clang-19.
+
+GB223 indicates missing Metal SDK, Direct3D 12 and DirectWrite, or wgpu-native files. GB224 means sha256sum could not confirm the [Linux recipe](../.github/workflows/counters.yml). The [v29.0.1.1 archive](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1) SHA-256 is `95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a`. Compare the installed shared object and both headers against the [three member digests](../apps/golden-cli/doctor/inspect.blood) measured from that archive. No native archive is required by this check on Apple or Windows.
+
+Run `blood test apps/golden-cli/doctor/inspect_tests.blood`. This checks installation, without probing a display, driver, GPU or running application. On the development Mac a normal invocation returned GB000 and removing Blood from PATH returned GB221.
