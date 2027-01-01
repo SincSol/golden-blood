@@ -1,0 +1,43 @@
+namespace live_probe
+
+extern service Exchange {
+    fn ready() -> i32 = "probe_ready"
+    fn click(total: u64) -> u64 = "probe_click"
+}
+
+@derive(Copy, Eq) pub enum Action { Increment, Answer(u64) }
+@derive(Copy, Eq) pub enum Surface { Primary }
+@derive(Copy) pub struct Total { value: u64 = 6, pending: bool = false }
+
+fn draw(_window: Surface, total: Total, mut view: ui.View<Action>) {
+    view.col("probe", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+        v.button("increment", "Count ${total.value}", Action.Increment)
+    }
+}
+
+fn update(mut total: Total, move message: Action, mut _commands: ui.Cmds<Action>) {
+    match message {
+        .Increment => total.pending = true
+        .Answer(value) => { total.pending = false; total.value = value }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { Exchange, ui.WindowHost } {
+        if Exchange.ready() != 0 { return 11 }
+        let runner = ui.app.Runner.open<Surface, Action>()
+        defer runner.close()
+        let state = Total {}
+        while runner.next(mut state,
+            { _s, mut shell => { shell.window(.Primary, "Counter", 480.0, 320.0) } },
+            draw, update,
+        ) {
+            if state.pending {
+                let result = Exchange.click(state.value)
+                if !runner.send(mut state, .Primary, .Answer(result), update) { return 12 }
+                runner.wake_now()
+            }
+        }
+        0u8
+    }
+}

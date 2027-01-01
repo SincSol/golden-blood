@@ -1,0 +1,10 @@
+Package {
+    name: "live_probe"
+    caps: []
+    deps: [Dep { name: "ui", allow_ffi: true }, Dep { name: "ui.app" }]
+    ffi: Ffi {
+        symbols: ["probe_ready", "probe_click"]
+        common: Link { c_sources: ["exchange.c"] }
+        linux: Link { libs: ["dl", "pthread"] }
+    }
+}
