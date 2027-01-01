@@ -23,3 +23,9 @@ Run `blood test adapters/contract` for version rejection, cancellation, duplicat
 Run `blood test examples/counter/headless` from the root. [The demo](../examples/counter/headless/drive.blood) shows, increments, hides, resumes, increments again and quits at 15 ms of fake time. Both replays must finish at two. Invalid input includes a backwards timestamp and a click while hidden. No clock or UI service is available to this fixture.
 
 The [logic package](../examples/counter/logic/count.blood) contains only count and increment. Import it unchanged from each presentation. Run `blood run portable.main` for a zero-exit smoke test. This trace supplies no frame or service timing evidence. Measure the 20 ms first-frame and 10 µs call limits and missed frames with attached hosts under #38.
+
+## Startup failures
+
+Give each launch its own `golden.diagnostics()` slot. The adapter classifies a missing host as GB101 or invalid configuration as GB102. Pass that fault to `golden.start`. Invalid leaves the app cold with its original arguments. Take the report once, fix the fault and retry with None. The slot accepts only typed causes. It holds no native message, user path or argument. The JSON output is limited to 256 bytes and contains a code, operation, cause, fix and help reference.
+
+See [the failure and retry example](../examples/portable/probe.blood) and run `blood test pkg/golden/error_tests.blood` to decode both reports.
