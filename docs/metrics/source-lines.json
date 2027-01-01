@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "label": "source lines",
+  "message": "997",
+  "color": "f0bc42",
+  "labelColor": "272115",
+  "style": "flat-square",
+  "description": "Nonblank tracked source lines, including comments and tests.",
+  "files": {
+    "bench/edit/fixture.py": 48,
+    "bench/edit/measure.py": 85,
+    "bench/edit/test_fixture.py": 26,
+    "bench/grants/probe.py": 109,
+    "bench/hosts/build.py": 56,
+    "bench/targets/probe/answer.blood": 7,
+    "bench/toolchain/permission/probe.blood": 3,
+    "bench/toolchain/probe/main.blood": 7,
+    "bench/toolchain/verify.py": 69,
+    "tools/ci/blood.py": 44,
+    "tools/ci/boundaries.py": 92,
+    "tools/ci/desktop.py": 45,
+    "tools/ci/mobile.py": 61,
+    "tools/ci/test_boundaries.py": 58,
+    "tools/ci/web.mjs": 14,
+    "tools/ci/web.py": 38,
+    "tools/render_readme_assets.py": 199,
+    "tools/update_source_lines.py": 36
+  }
+}
