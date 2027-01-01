@@ -15,7 +15,7 @@ def replay(request, root, js, url):
         data = js("return {error:window.failure, result:window.probe?.read()}")
         if data.get("error"):
             raise RuntimeError(data["error"])
-        return data.get("result", {})
+        return data.get("result") or {}
 
     request(root + "/url", {"url": url})
     original = request(root + "/window")
