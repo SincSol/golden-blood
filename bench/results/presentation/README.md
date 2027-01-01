@@ -24,6 +24,7 @@ Target | First bare ms | First attached ms | Change ms | Dispatch µs | Late bar
 [macOS queue change](macos-queue.json) | 215.105 | 284.406 | +69.301 | 5.334 | 21 / 21 | Fail
 [Windows initial](windows-initial.json) | 137.286 | 140.381 | +3.094 | 9.800 | 39 / 44 | Fail
 [Windows repeat](windows.json) | 115.982 | 118.831 | +2.849 | 5.600 | 117 / 111 | Pass
+[Windows deferred pool](windows-lazy.json) | 136.420 | 155.029 | +18.610 | 12.100 | 25 / 23 | Fail
 
 [Chrome 158.0.8127.88](https://github.com/SincSol/golden-blood/actions/runs/53192659936/job/164721377400)
 uses first contentful paint, animation intervals and p95 of 20 means over
@@ -133,8 +134,12 @@ do not explain which timed intervals were caused by the framework.
 The [single-entry queue change](https://github.com/SincSol/golden-blood/actions/runs/53200627856/job/164746718760)
 passed dispatch and late intervals. First presentation still failed.
 The two slowest attached launches took about 316 and 284 ms.
-The next comparison defers the pool until the first request. That call
-includes queue construction in both its dispatch and frame times.
+The [deferred variant](https://github.com/SincSol/golden-blood/actions/runs/53201444134/job/164749276868)
+charged queue construction to the first timed dispatch. The first calls
+on Windows took 9.3–21.8 µs and overall p95 exceeded 10 µs. The current
+serial pool keeps the first outstanding request inline. It is created
+before opening the window and uses no heap storage until requests overlap
+or the dispatcher submits a queued job to a thread.
 The startup limit, timer boundaries, sample count and late threshold
 stay fixed. Separate the cost of those allocations from host variance
 before drawing a conclusion about startup.

@@ -21,6 +21,13 @@ browser async operations. The earlier batch helper remains available to
 callers supplying their own Tasks provider. Blood PoolTasks retains threads
 after a burst on the tested hosts. Do not use it for idle-sensitive work.
 
+A one-worker pool keeps one reservation inline. Its slot moves from
+queued to running to terminal and becomes free only after receive.
+Cancellation may move a queued job straight to terminal. The second
+outstanding reservation transfers the first into the matching queue
+once, including any cancellation flag. A threaded burst also moves a
+queued slot into contiguous storage. Expanded pools stay expanded.
+
 Only pop the tail for a single waiting job, a single result or the exact
 last running ID. The general removal path preserves order for every other
 case. Keep out-of-order completion and cancellation covered together.

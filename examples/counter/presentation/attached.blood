@@ -9,11 +9,8 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Clock } {
         if !(golden.contract.attach(mut port, 1u64, 1u32, false) is .Ok) { return 2 }
         let lease = golden.contract.token(port) ?? { return 3 }
         defer { let _ = golden.contract.detach(mut port, lease) }
-        let ready: Option<golden.work.Pool> = .None
+        let pool = golden.work.pool(1u64)
         scene({ mut state =>
-            // The first request pays for its queues inside the measured dispatch.
-            let pool = ready.take() ?? { golden.work.pool(1u64) }
-            defer { ready = .Some(move pool) }
             let .Accepted(id) = golden.work.admit(mut pool, counter.logic.value(state)) else { return false }
             let job = golden.work.take(mut pool) ?? { return false }
             if job.id != id || !(golden.work.finish(mut pool, id, job.input + 1u64) is .Wake) { return false }

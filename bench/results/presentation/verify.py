@@ -42,7 +42,7 @@ def verify(name):
         gate = browser.check
     else:
         summary = desktop_pair.compare(record["pairs"])
-    controls = {"windows-initial", "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue"}
+    controls = {"windows-initial", "windows-lazy", "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue"}
     if name.startswith("macos-"):
         for pair in record["pairs"]:
             for lane in ("bare", "attached"):
@@ -63,5 +63,5 @@ def verify(name):
 
 if __name__ == "__main__":
     worker_checkpoints()
-    for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue", "windows-initial", "windows"):
+    for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue", "windows-initial", "windows-lazy", "windows"):
         verify(target)

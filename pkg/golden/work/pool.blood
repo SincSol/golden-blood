@@ -19,7 +19,13 @@ pub enum Signal { Wake, Buffered, Stale }
 @derive(Copy)
 struct Running { job: Job, cancelled: bool }
 
+// Keep the first serial request inline. A second reservation or a threaded
+// burst switches permanently to the existing queues, preserving the slot.
+@derive(Copy)
+enum Slot { Empty, Queued(Job), Working(Running), Done(Terminal), Many }
+
 pub struct Pool {
+    priv slot: Slot,
     priv next: u64,
     priv width: u64,
     priv waiting: Vec<Job>,
@@ -31,26 +37,59 @@ pub fn pool(cores: u64) -> Pool {
     // Reserve only the first wave, so its admission, handoff and completion
     // do not allocate while the owner is preparing a frame.
     let width = if cores > 4u64 { 4u64 } else { cores }
-    Pool { next: 1u64, width: width,
-        waiting: Vec.with_capacity<Job>(width), live: Vec.with_capacity<Running>(width),
-        results: Vec.with_capacity<Terminal>(width) }
+    let capacity = if width == 1u64 { 0u64 } else { width }
+    Pool { next: 1u64, width, slot: if width == 1u64 { .Empty } else { .Many },
+        waiting: Vec.with_capacity<Job>(capacity), live: Vec.with_capacity<Running>(capacity),
+        results: Vec.with_capacity<Terminal>(capacity) }
 }
 
-pub fn active(p: Pool) -> u64 { p.live.len() }
-pub fn reserved(p: Pool) -> u64 { active(p) + p.waiting.len() + p.results.len() }
-pub fn pending(p: Pool) -> u64 { p.results.len() }
+priv fn expand(mut p: Pool) {
+    match p.slot {
+        .Queued(job) => p.waiting.push(job),
+        .Working(worker) => p.live.push(worker),
+        .Done(answer) => p.results.push(answer),
+        .Empty | .Many => {},
+    }
+    p.slot = .Many
+}
+
+pub fn active(p: Pool) -> u64 {
+    if p.slot is .Working(_) { 1u64 } else { p.live.len() }
+}
+
+pub fn reserved(p: Pool) -> u64 {
+    match p.slot {
+        .Many => p.live.len() + p.waiting.len() + p.results.len(),
+        .Empty => 0u64,
+        _ => 1u64,
+    }
+}
+
+pub fn pending(p: Pool) -> u64 {
+    if p.slot is .Done(_) { 1u64 } else { p.results.len() }
+}
 
 pub fn admit(mut p: Pool, input: u64) -> Admission {
     if p.width == 0u64 || reserved(p) >= 128u64 { return .Busy }
     if p.next == std.u64.MAX { return .Exhausted }
     let id = p.next
     p.next += 1u64
-    p.waiting.push(Job { id: id, input: input })
+    let job = Job { id, input }
+    if p.slot is .Empty {
+        p.slot = .Queued(job)
+    } else {
+        if !(p.slot is .Many) { expand(mut p) }
+        p.waiting.push(job)
+    }
     .Accepted(id)
 }
 
 /// Transfer to the next host execution slot. None means stop, never poll.
 pub fn take(mut p: Pool) -> Option<Job> {
+    if p.slot is .Queued(job) {
+        p.slot = .Working(Running { job, cancelled: false })
+        return .Some(job)
+    }
     if p.waiting.len() == 0u64 || active(p) >= p.width { return .None }
     let job = if p.waiting.len() == 1u64 {
         p.waiting.try_pop() ?? { return .None }
@@ -69,6 +108,20 @@ priv fn publish(mut p: Pool, id: u64, result: Result) -> Signal {
 
 /// Keep a cancelled worker charged until the host acknowledges retirement.
 pub fn cancel(mut p: Pool, id: u64) -> Signal {
+    match p.slot {
+        .Queued(job) => {
+            if job.id != id { return .Stale }
+            p.slot = .Done(Terminal { id, result: .Cancelled })
+            return .Wake
+        },
+        .Working(worker) => {
+            if worker.job.id != id || worker.cancelled { return .Stale }
+            p.slot = .Working(Running { job: worker.job, cancelled: true })
+            return .Buffered
+        },
+        .Many => {},
+        _ => return .Stale,
+    }
     let i = 0u64
     while i < p.waiting.len() {
         if p.waiting[i].id == id {
@@ -89,6 +142,12 @@ pub fn cancel(mut p: Pool, id: u64) -> Signal {
 }
 
 pub fn finish(mut p: Pool, id: u64, output: u64) -> Signal {
+    if p.slot is .Working(worker) {
+        if worker.job.id != id { return .Stale }
+        let result: Result = if worker.cancelled { .Cancelled } else { .Value(output) }
+        p.slot = .Done(Terminal { id, result })
+        return .Wake
+    }
     let i = 0u64
     while i < active(p) {
         if p.live[i].job.id == id {
@@ -106,6 +165,10 @@ pub fn finish(mut p: Pool, id: u64, output: u64) -> Signal {
 }
 
 pub fn receive(mut p: Pool) -> Option<Terminal> {
+    if p.slot is .Done(answer) {
+        p.slot = .Empty
+        return .Some(answer)
+    }
     if pending(p) <= 1u64 { return p.results.try_pop() }
     .Some(try { p.results.remove(0u64)? } catch { std.NotFound { .. } => return .None })
 }
@@ -163,6 +226,7 @@ priv fn split_burst(jobs: [Job], start: u64, workers: u64, mut results: Vec<u64>
 
 pub fn burst(mut p: Pool, entry: (move Chunk) -> Chunk) -> Signal
     needs { std.sys.Threads } fails { std.sys.IoError } {
+    if p.slot is .Queued(_) { expand(mut p) }
     let before = pending(p)
     let results: Vec<u64> = []
     let err = split_burst(p.waiting.view_of(), 0u64, p.width - active(p), mut results, entry)
