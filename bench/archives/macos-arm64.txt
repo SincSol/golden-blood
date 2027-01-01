@@ -1,0 +1,7 @@
+blood 0.0.30 (#76630ce8, store vintage #0a10e4f8)
+macos-arm64 C golden_fixture() -> int32 3a4bf55a2fa692b696ffaf5cfda41c121fd429efea003a6e662200813337e0e6
+{"phase": "damaged", "ms": 488.18, "exit": 1, "fetches": 1, "compiler_calls": 0, "native_sources": 0}
+{"phase": "install", "ms": 1557.035, "exit": 0, "fetches": 1, "compiler_calls": 34, "native_sources": 0}
+{"phase": "warm-check", "ms": 61.16, "exit": 0, "fetches": 0, "compiler_calls": 0, "native_sources": 0}
+{"phase": "warm", "ms": 16.863, "exit": 0, "fetches": 0, "compiler_calls": 0, "native_sources": 0}
+{"phase": "edited", "ms": 115.516, "exit": 0, "fetches": 0, "compiler_calls": 1, "native_sources": 0}

@@ -55,3 +55,6 @@ jobs:
       - run: python3 -B bench/grants/probe.py
       - name: Replay offline webview permission traces
         run: python3 -B bench/bridge/probe.py
+      - name: Reject damaged archives and rebuild the consumer offline
+        if: runner.os != 'Windows'
+        run: python3 -B bench/archives/probe.py
