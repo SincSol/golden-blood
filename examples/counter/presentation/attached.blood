@@ -1,0 +1,23 @@
+namespace frame_probe
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Clock } {
+    provide { ui.WindowHost } {
+        let app = golden.launch([])
+        if !(golden.advance(mut app, .Start) is .Changed) { return 1 }
+        defer { let _ = golden.advance(mut app, .Close) }
+        let port = golden.contract.port()
+        if !(golden.contract.attach(mut port, 1u64, 1u32, false) is .Ok) { return 2 }
+        let lease = golden.contract.token(port) ?? { return 3 }
+        defer { let _ = golden.contract.detach(mut port, lease) }
+        let pool = golden.work.pool(1u64)
+        scene({ mut state =>
+            let .Accepted(id) = golden.work.admit(mut pool, counter.logic.value(state)) else { return false }
+            let job = golden.work.take(mut pool) ?? { return false }
+            if job.id != id || !(golden.work.finish(mut pool, id, job.input + 1u64) is .Wake) { return false }
+            if !(golden.contract.wake(port, lease) is .Ok) { return false }
+            let terminal = golden.work.receive(mut pool) ?? { return false }
+            let .Value(n) = terminal.result else { return false }
+            terminal.id == id && counter.logic.increment(mut state) && counter.logic.value(state) == n
+        })
+    }
+}

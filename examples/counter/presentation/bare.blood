@@ -1,0 +1,7 @@
+namespace frame_probe
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Clock } {
+    provide { ui.WindowHost } {
+        scene({ mut state => counter.logic.increment(mut state) })
+    }
+}
