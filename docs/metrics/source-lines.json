@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "6,430",
+  "message": "6,539",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -12,6 +12,7 @@
     "adapters/blood_ui/ios/scene.blood": 30,
     "adapters/blood_ui/linux/preflight.py": 15,
     "adapters/blood_ui/web/attach.mjs": 27,
+    "adapters/blood_ui/web/browser.py": 109,
     "adapters/blood_ui/web/build.py": 36,
     "adapters/blood_ui/web/test.mjs": 41,
     "adapters/blood_ui/windows/pump.blood": 60,
