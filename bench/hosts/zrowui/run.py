@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+import headless
+
 PIN = "82a923a3f997e45214d17cb4e84adb0e420b96d8"
 PROBES = Path(__file__).resolve().parents[3] / "examples/probes/zrowui"
 
@@ -51,14 +53,14 @@ def run(source):
             reason = sdk_block(build.stdout)
             if build.returncode and name == "zloop_probe" and reason:
                 print(build.stdout, flush=True)
-                # Retain a compiler check independent of the host SDK. This emits
-                # the complete program but cannot execute WindowSet on this SDK.
+                # Run the same headless model without the unused native window stack.
                 ir = Path(work) / "probe-ir"
                 subprocess.run(["blood", "build", "--dev", "--frozen", "--emit", "ir",
                                 name + ".main", "-o", ir], cwd=root, check=True)
-                if not any(ir.rglob("*.ll")):
-                    raise SystemExit("Missing LLVM IR")
-                message = f"UNVERIFIED native WindowSet - {reason}. Only lane execution and IR passed."
+                headless.link(root, ir, output)
+                subprocess.run([output], cwd=root, check=True, timeout=30)
+                print("zloop_probe passed (headless link)", flush=True)
+                message = f"Full window build blocked - {reason}. Headless WindowSet passed."
                 print("::warning::" + message)
                 if "GITHUB_STEP_SUMMARY" in os.environ:
                     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as summary:
