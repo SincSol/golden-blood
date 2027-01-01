@@ -47,3 +47,18 @@ The service dispatcher requires an authorization callback on every request. Wire
 See [the typed fixture](../adapters/contract/manifest/recipe_tests.blood) for a Linux declaration. Use schema and contract major 1, numeric three-part versions, immutable lowercase 40-hex library revision and unique compiler pins. Supply one recipe per declared target with one bootstrap owner, a numeric SDK floor, optional unique operations and 1–64 relative host assets. Each asset needs separate lowercase 64-hex content and ABI digests. The build host must resolve beneath its trusted root, prevent symlink escape and compute actual receipts independently. The validator compares declarations with those receipts. It never downloads or opens a file.
 
 Run `blood test adapters/contract/manifest`. Expect rejection of a future schema, a second owner, missing files and swapped digests. Keep recipe resolution out of the app edit loop. The portable probe covers rejection across targets. Compiler speed gates are tracked separately in #51.
+
+## Create a split desktop app
+
+Build the CLI with `blood build --dev --frozen golden_cli.main -o golden` at the root. The development bundle reads trusted resources from the repository root. Set GOLDEN_HOME to its absolute path when invoking the binary elsewhere.
+
+```sh
+./golden new ../example --ui blood-ui --target macos --json
+cd ../example
+blood pkg fetch
+blood build --dev --frozen counter.desktop.main -o counter
+```
+
+Use one of macos, windows or linux. Web and phone starters return GB202 in this version. A missing selection returns GB201. A pre-existing destination returns GB203 without modification. An I/O error after directory creation can leave a partial new directory. Inspect it before retrying elsewhere.
+
+The starter copies the exact [counter logic](../examples/counter/logic/count.blood), core sources and a separate [presentation](../templates/counter/presentation/main.blood). The presentation alone declares ui, ui.app, FFI and the relayout callback. Eleven dependencies in the [lock](../templates/counter/package.lock) resolve to Blood c28f0905. A frozen macOS build passed with that source. This validates assembly only. Upstream UI compilation may still compile native sources. No shipping or mobile support is implied.

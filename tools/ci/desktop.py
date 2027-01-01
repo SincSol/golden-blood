@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -33,6 +34,10 @@ def main():
         subprocess.run(["blood", "build", "--dev", "--frozen", "portable.main", "-o", app],
                        cwd=ROOT, check=True)
         subprocess.run([app], cwd=work, check=True)
+        cli = Path(work) / ("golden.exe" if os.name == "nt" else "golden")
+        subprocess.run(["blood", "build", "--dev", "--frozen", "golden_cli.main", "-o", cli],
+                       cwd=ROOT, check=True)
+        subprocess.run([sys.executable, "-B", ROOT / "apps/golden-cli/new/test_new.py", cli], check=True)
         if (ROOT / "package.lock").read_bytes() != lock:
             raise SystemExit("Frozen checks changed package.lock")
 
