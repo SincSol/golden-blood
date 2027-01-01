@@ -122,3 +122,7 @@ Use the [browser attachment](../adapters/zrowui/web/) with a page-scoped rendere
 ## Retire borrowed scene access before iOS restoration
 
 See the [owner replay](../adapters/blood_ui/ios/). A passing transition trace covers the adapter logic only.
+
+## Keep Back with the active NativeActivity generation
+
+See the [owner replay](../adapters/blood_ui/android/). A passing transition trace covers the adapter logic only.

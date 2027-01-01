@@ -1,0 +1,46 @@
+namespace golden.native_activity
+
+/// The existing NativeActivity owns Android input. Only its committed action may exit.
+@derive(Copy)
+pub enum Input { Increment, CancelBack, CommitBack, Destroy }
+
+@derive(Copy)
+pub enum Reply { Updated, Ignored, Retired, Exit, Stale, Exhausted }
+
+pub struct Owner { priv session: golden.lifetime.Session, priv state: counter.logic.Counter }
+
+pub fn owner() -> Owner {
+    Owner { session: golden.lifetime.session(), state: counter.logic.initial() }
+}
+
+pub fn created(mut o: Owner, id: u64) -> Option<golden.contract.Token> {
+    golden.lifetime.connect(mut o.session, id)
+}
+
+pub fn dispatch(mut o: Owner, lease: golden.contract.Token, input: Input) -> Reply {
+    if !golden.lifetime.active(o.session, lease) { return .Stale }
+    match input {
+        .Increment => if counter.logic.increment(mut o.state) { .Updated } else { .Exhausted },
+        .CancelBack => .Ignored,
+        .CommitBack => if golden.lifetime.close(mut o.session, lease) { .Exit } else { .Stale },
+        .Destroy => if golden.lifetime.disconnect(mut o.session, lease) { .Retired } else { .Stale },
+    }
+}
+
+pub fn value(o: Owner) -> u64 { counter.logic.value(o.state) }
+
+pub fn replay() -> bool {
+    let o = owner()
+    let old = created(mut o, 5u64) ?? { return false }
+    if !(created(mut o, 6u64) is .None) { return false }
+    if !(dispatch(mut o, old, .Increment) is .Updated) { return false }
+    if !(dispatch(mut o, old, .Destroy) is .Retired) { return false }
+    let next = created(mut o, 5u64) ?? { return false }
+    if !(dispatch(mut o, old, .CommitBack) is .Stale) { return false }
+    if !(dispatch(mut o, next, .CancelBack) is .Ignored) { return false }
+    if !(dispatch(mut o, next, .Increment) is .Updated) || value(o) != 2u64 { return false }
+    if !(dispatch(mut o, next, .CommitBack) is .Exit) { return false }
+    dispatch(mut o, next, .CommitBack) is .Stale && created(mut o, 5u64) is .None
+}
+
+test "rotation cannot duplicate the owner or back response" { assert replay() }
