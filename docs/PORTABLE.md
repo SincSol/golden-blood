@@ -106,3 +106,7 @@ See [worker admission](../pkg/golden/work/) and the portable cancellation exampl
 ## Edit budget checks
 
 Run [the paired gate](../bench/loop/#m2-paired-lifecycle-gate) in a new directory. Inspect all six traces even on failure.
+
+## Runtime budget checks
+
+Run the [runtime regression controls](../bench/runtime/) before submitting a trace. Missing evidence blocks certification.
