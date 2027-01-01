@@ -25,3 +25,23 @@ twice. Switch tabs around a count of one and reject a stale completion.
 Require zero surviving registrations on refresh and three on the new page.
 The output element records decoded Blood text, without measuring GPU
 presentation or claiming a physical display.
+
+## Browser timing check
+
+After the visibility replay, Chrome navigates to [the comparison page](scene.html).
+It starts empty. The first contentful paint is the first counter text.
+Use the same Wasm bytes, viewport, presentation callback and profile in both
+lanes. The bare page calls openWindow directly. Warm each lane once, then
+alternate order across 20 pairs. Compare nearest-rank p95 navigation-to-paint
+times. Fail above 20 ms added. Each scene also advances the counter twelve
+times on successive animation callbacks. Count skipped intervals relative to
+the bare median cadence, rounding to the nearest refresh. Fail on any net
+increase. This measures browser frame opportunities, not display scanout.
+
+[Completion timing](dispatch.mjs) isolates the actual contract path with a
+synchronous test queue. Capture a lease, enqueue, drain and verify delivery.
+Exclude the first two warmups. Use p95 of 20 batch means, each over 10,000
+calls. Fail above 10 microseconds. This excludes OS and Wasm work and cannot
+measure individual outliers inside a batch. Raw values appear in the Web
+assembly log. Run `python3 -B adapters/blood_ui/web/test_compare.py`
+for exact limits, failures and missing-data controls.
