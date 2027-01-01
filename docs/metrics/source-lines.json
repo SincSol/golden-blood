@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "5,352",
+  "message": "5,589",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -9,6 +9,11 @@
   "files": {
     "adapters/blood_ui/desktop.blood": 17,
     "adapters/blood_ui/linux/preflight.py": 15,
+    "adapters/blood_ui/web/attach.mjs": 27,
+    "adapters/blood_ui/web/build.py": 36,
+    "adapters/blood_ui/web/test.mjs": 41,
+    "adapters/contract/browser/page.mjs": 42,
+    "adapters/contract/browser/turn.mjs": 75,
     "adapters/contract/manifest/recipe.blood": 121,
     "adapters/contract/manifest/recipe_tests.blood": 62,
     "adapters/contract/port.blood": 62,
@@ -75,6 +80,7 @@
     "examples/counter/headless/drive.blood": 58,
     "examples/counter/headless/drive_tests.blood": 17,
     "examples/counter/logic/count.blood": 17,
+    "examples/counter/web/view.blood": 16,
     "examples/portable/main.blood": 5,
     "examples/portable/probe.blood": 44,
     "examples/probes/blood_ui/main.blood": 85,
