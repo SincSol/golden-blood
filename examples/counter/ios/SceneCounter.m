@@ -2,6 +2,43 @@
 #import "BloodViewController.h"
 #include "Counter.h"
 
+// The pinned callback table has no context parameter for open. Reserve one
+// controller for this single-window example. Neither weak slot retains UIKit.
+static __weak GBSceneCounter *sampleOwner;
+static __weak BloodViewController *sampleController;
+static uint64_t liveSurface;
+
+@interface GBSceneCounter ()
+- (uint64_t)surfaceOwner;
+- (uint64_t)surfaceEpoch;
+@end
+
+static uint64_t openView(const uint8_t *bytes, size_t length) {
+    (void)bytes;
+    if (!NSThread.isMainThread || length || liveSurface || !sampleController) return 0;
+    uint64_t owner = [sampleOwner surfaceOwner];
+    if (!owner) return 0;
+    liveSurface = gb_view_open(owner);
+    return liveSurface;
+}
+
+static bool closeView(uint64_t handle) {
+    if (!NSThread.isMainThread || !handle || handle != liveSurface) return false;
+    if (!gb_view_close(handle)) return false;
+    liveSurface = 0;
+    return true;
+}
+
+static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
+                            int32_t a, int32_t b, uint64_t now, bool reduced,
+                            const uint8_t *text, size_t length) {
+    (void)reduced; (void)text; (void)length; // The example has no editor or custom motion.
+    if (!NSThread.isMainThread || !handle || handle != liveSurface) return 0;
+    GBSceneCounter *owner = sampleOwner;
+    if (!owner || !sampleController) return 0;
+    return gb_view_event(handle, [owner surfaceEpoch], kind, mods, a, b, now);
+}
+
 @implementation GBSceneCounter {
     uint64_t _owner;
     uint64_t _epoch;
@@ -19,8 +56,29 @@
     return self;
 }
 
+- (uint64_t)surfaceOwner { return _owner; }
+- (uint64_t)surfaceEpoch {
+    if (!_scene || _controller != sampleController ||
+        _controller.viewIfLoaded.window.windowScene != _scene) return 0;
+    return _epoch;
+}
+
+- (BloodViewController *)makeController {
+    if (!NSThread.isMainThread || _observing || sampleController || liveSurface) return nil;
+    BloodIosCallbacks callbacks = {
+        .open = openView, .close = closeView, .event = receiveView,
+        .last_trap_code = blood_last_trap_code, .last_trap_msg = blood_last_trap_msg
+    };
+    BloodViewController *controller = [[BloodViewController alloc] initWithCallbacks:&callbacks];
+    sampleOwner = self;
+    sampleController = controller;
+    return controller;
+}
+
 - (BOOL)observe:(UIWindowScene *)scene controller:(BloodViewController *)controller {
     if (![NSThread isMainThread] || _observing || !scene || !controller ||
+        (controller == sampleController && sampleOwner != self) ||
+        (sampleOwner == self && sampleController && controller != sampleController) ||
         controller.viewIfLoaded.window.windowScene != scene ||
         scene.activationState == UISceneActivationStateUnattached) return NO;
     _scene = scene;
