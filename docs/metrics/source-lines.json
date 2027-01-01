@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "6,339",
+  "message": "6,430",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -88,6 +88,7 @@
     "bench/reload/runtime.py": 85,
     "bench/reload/visible.py": 94,
     "bench/runtime/gate.py": 56,
+    "bench/runtime/linux_pair.py": 91,
     "bench/runtime/test_gate.py": 48,
     "bench/targets/probe/answer.blood": 7,
     "bench/toolchain/permission/probe.blood": 3,
