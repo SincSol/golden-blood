@@ -73,3 +73,22 @@ The process timer rejects unsupported targets with GB743. A browser,
 phone or reload result needs a separate receiver. The three-second reload
 gate accepts only a complete matched reload trace. This harness does not
 synthesize reloads, claim UI measurements or certify support.
+
+## Acknowledged headless reload
+
+On macOS or Linux run
+`python3 -B bench/loop/reload_gate.py /tmp/new-reload-directory`.
+The [isolated POSIX job](../../.github/workflows/reload.yml) runs two
+pairs as a PR smoke test. Use 30 pairs on a quiet machine for reporting.
+Each lane has its own store and persistent test receiver. The attached
+image wraps its counter operation with the actual lifecycle. The bare
+image performs that operation directly. Only the leaf body changes
+between invocations. Both image exports have the same signature and
+state layout.
+
+Time starts after the edit and ends on the expected receiver response.
+The response includes version, generation, preserved value seven and
+the result of the new body. Stop on a mismatch. Apply the three-second
+limit to the acknowledged headless result. A real app still requires
+edit-to-visible-frame measurements with the selected host. The receiver
+is for local trusted test code and has no role in plugin loading.
