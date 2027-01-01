@@ -1,0 +1,17 @@
+Package {
+    name: "mac_counter"
+    caps: []
+    deps: [
+        Dep { name: "counter.logic" }
+        Dep { name: "ui", allow_ffi: true }
+        Dep { name: "ui.app" }
+    ]
+    ffi: Ffi {
+        symbols: ["gb_menu_*"]
+        macos: Link {
+            c_sources: ["menu.m"]
+            c_flags: ["-fobjc-arc"]
+            frameworks: ["AppKit"]
+        }
+    }
+}
