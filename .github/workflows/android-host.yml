@@ -2,10 +2,10 @@ name: Android host ownership
 on:
   pull_request:
     branches: [main]
-    paths: [bench/hosts/android/**, .github/workflows/android-host.yml]
+    paths: [bench/hosts/android/**, examples/counter/android/**, examples/counter/logic/**, adapters/blood_ui/android/**, adapters/contract/lifetime/**, adapters/contract/port.blood, .github/workflows/android-host.yml]
   push:
     branches: [main]
-    paths: [bench/hosts/android/**, .github/workflows/android-host.yml]
+    paths: [bench/hosts/android/**, examples/counter/android/**, examples/counter/logic/**, adapters/blood_ui/android/**, adapters/contract/lifetime/**, adapters/contract/port.blood, .github/workflows/android-host.yml]
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,8 @@ jobs:
           repository: StringNick/zrowui
           ref: 82a923a3f997e45214d17cb4e84adb0e420b96d8
           path: zrowui
+      - name: Install pinned Blood
+        run: python3 tools/ci/blood.py
       - name: Check JNI registrations and arm64 Android entry points
         run: |
           python3 -B bench/hosts/android/check.py blood-src zrowui --ndk "$ANDROID_HOME/ndk/27.3.13750724"
@@ -42,3 +44,8 @@ jobs:
         run: python3 -B bench/hosts/android/trace.py
       - name: Verify launch owners in unsigned arm64 packages
         run: python3 -B bench/hosts/android/unsigned.py blood-src zrowui --sdk "$ANDROID_HOME"
+      - name: Link the real Blood counter and inspect the unsigned NativeActivity APK
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          python3 -B bench/hosts/android/counter.py blood-src "$ANDROID_HOME"

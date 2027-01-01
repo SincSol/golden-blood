@@ -1,0 +1,9 @@
+namespace counter.logic
+
+/// Resume a stored count without replaying user input.
+pub fn restored(n: u64) -> Counter { Counter { value: n } }
+
+test "restoring the largest count preserves overflow protection" {
+    let state = restored(std.u64.MAX)
+    assert !increment(mut state) && value(state) == std.u64.MAX
+}
