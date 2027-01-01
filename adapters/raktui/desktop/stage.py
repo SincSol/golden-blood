@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[3]
 source = Path(sys.argv[1]).resolve()
 dest = Path(sys.argv[2]).resolve()
 variant = sys.argv[3]
+if sys.argv[4:] not in ([], ["--probe"]):
+    raise SystemExit("GB635 Expected the default app or --probe")
 if variant not in ("plain", "patched"):
     raise SystemExit("GB631 Select exactly one RaktUI root")
 if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip() != "183d93c1fd254bd9915a28891b3c7313804e04cc":
@@ -39,3 +41,20 @@ for path in logic.glob("*.blood"):
     if path.read_bytes() != (dest / "logic" / path.name).read_bytes():
         raise SystemExit("GB634 Logic differs")
 print(variant, "one ui identity and unchanged logic")
+
+if sys.argv[4:] == ["--probe"]:
+    # Replace the app entry only in the throwaway probe workspace.
+    contract = dest / "contract"
+    contract.mkdir()
+    for name in ("package.blood", "port.blood"):
+        shutil.copyfile(ROOT / "adapters/contract" / name, contract / name)
+    workspace.write_text(workspace.read_text().replace('members: [', 'members: ["contract", '))
+    shutil.copyfile(ROOT / "examples/probes/blood_ui/worker.c", app / "worker.c")
+    shutil.copyfile(Path(__file__).with_name("probe.blood"), app / "main.blood")
+    manifest = app / "package.blood"
+    manifest.write_text(manifest.read_text().replace("deps: [", '''ffi: Ffi {
+        symbols: ["gb_probe_*"]
+        common: Link { c_sources: ["worker.c"] }
+    }
+    deps: [
+        Dep { name: "golden.contract" }'''))

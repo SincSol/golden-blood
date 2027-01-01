@@ -1,0 +1,81 @@
+namespace rk_counter
+
+extern service Worker {
+    fn start(handle: u64) -> i32 = "gb_probe_start"
+    fn join() -> i32 = "gb_probe_join"
+}
+
+// Only this probe owns event 60003. A worker never borrows the scene or model.
+priv fn receive(mut win: raktui.Opened<Model, Action>, port: golden.contract.Port,
+    lease: golden.contract.Token) -> bool needs { ui.WindowHost } {
+    let empty = ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 }
+    let events = std.buf.filled<ui.engine.HostEvent>(32u64, empty)
+    for _turn in 0..8 {
+        let batch = std.buf.slice_mut<ui.engine.HostEvent>(mut events, 0u64, 32u64)
+        for i in 0..32 { batch[i] = empty }
+        if !win.sh.poll_inputs(500u64, mut batch, mut win.scene, mut win.app, ui.OutlineText {}) {
+            return false
+        }
+        for ev in batch {
+            if ev.kind == 0u32 { break }
+            if ev.kind != 60003u32 {
+                win.app.theme.hear(ev, win.scene, win.sh)
+                continue
+            }
+            if !(golden.contract.wake(port, lease) is .Ok) { return false }
+            let commands = ui.Cmds.new<Action>()
+            raktui.App.on(mut win.app.app, mut win.app.theme, .Increment, mut commands)
+            win.scene.invalidate()
+            return true
+        }
+    }
+    false
+}
+
+priv fn bind(mut port: golden.contract.Port, handle: u64) -> golden.contract.Status {
+    if handle == 0u64 { return .Unsupported }
+    golden.contract.attach(mut port, handle, 1u32, false)
+}
+
+priv fn probe(move theme: raktui.Theme) -> u8 needs { ui.WindowHost, Worker } {
+    let model = Model { value: counter.logic.initial() }
+    let win: raktui.Opened<Model, Action> = raktui.Opened.new("Counter", 480.0, 320.0,
+        move theme, move model, .Headless {})
+    defer win.sh.close()
+    let handle = win.sh.host_handle()
+    let port = golden.contract.port()
+    let status = bind(mut port, handle)
+    if status is .Unsupported { return 20 }
+    if !(status is .Ok) || !win.sh.is_open() { return 21 }
+    let .Some(lease) = golden.contract.token(port) else { return 22 }
+    win.show()
+    if Worker.start(handle) != 1i32 { return 23 }
+    let seen = receive(mut win, port, lease)
+    if Worker.join() != 1i32 || !seen { return 24 }
+    win.show()
+    if counter.logic.value(win.app.app.value) != 1u64 { return 25 }
+    if !(golden.contract.cancel(mut port, lease) is .Ok) { return 26 }
+    if !(golden.contract.wake(port, lease) is .Cancelled) { return 27 }
+    if !(golden.contract.detach(mut port, lease) is .Ok) { return 28 }
+    win.sh.close()
+    if Worker.start(handle) != 1i32 || Worker.join() != 0i32 { return 29 }
+    if !(golden.contract.wake(port, lease) is .Stale) { return 30 }
+    0
+}
+
+pub fn main() -> u8 needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    provide { ui.WindowHost, Worker } {
+        let theme = raktui.Theme.load("assets", "workshop", "cobalt", .Light)?
+        probe(move theme)
+    }
+}
+
+test "a worker cannot wake a missing owner" {
+    let port = golden.contract.port()
+    assert bind(mut port, 0u64) is .Unsupported
+    assert golden.contract.token(port) is .None
+    provide { Worker } {
+        assert Worker.start(0u64) == 1i32
+        assert Worker.join() == 0i32
+    }
+}

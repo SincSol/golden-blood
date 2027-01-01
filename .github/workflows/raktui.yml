@@ -2,10 +2,10 @@ name: RaktUI isolated desktop
 on:
   pull_request:
     branches: [main]
-    paths: [adapters/raktui/desktop/**, examples/counter/raktui/**, examples/counter/logic/**, .github/workflows/raktui.yml]
+    paths: [adapters/contract/*.blood, examples/probes/blood_ui/worker.c, adapters/raktui/desktop/**, examples/counter/raktui/**, examples/counter/logic/**, .github/workflows/raktui.yml]
   push:
     branches: [main]
-    paths: [adapters/raktui/desktop/**, examples/counter/raktui/**, examples/counter/logic/**, .github/workflows/raktui.yml]
+    paths: [adapters/contract/*.blood, examples/probes/blood_ui/worker.c, adapters/raktui/desktop/**, examples/counter/raktui/**, examples/counter/logic/**, .github/workflows/raktui.yml]
   workflow_dispatch:
 
 permissions:
@@ -13,11 +13,12 @@ permissions:
 
 jobs:
   raktui:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04, windows-2025, macos-26]
         variant: [plain, patched]
     env:
       BLOOD_JOBS: "1"
@@ -40,10 +41,12 @@ jobs:
           ref: c3b7430d145ebedb7248e0b92a86780d14c8c211
           path: partner-blood
       - name: Pin partner dependencies
+        shell: bash
         run: |
           git -C partner-blood tag v0.0.28
-          echo "BLOOD_PKG_OFFICIAL_REPO=$PWD/partner-blood" >> "$GITHUB_ENV"
+          echo "BLOOD_PKG_OFFICIAL_REPO=$(python3 -c 'import pathlib; print(pathlib.Path("partner-blood").resolve())')" >> "$GITHUB_ENV"
       - name: Prepare Linux software rendering
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang-19 lld-19 mesa-vulkan-drivers xvfb xauth x11-apps xdotool openbox wmctrl fonts-dejavu-core \
@@ -56,7 +59,36 @@ jobs:
           sudo cp wgpu/lib/libwgpu_native.so /usr/local/lib/
           echo "BLOOD_CC=clang-19" >> "$GITHUB_ENV"
           echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Check the owner, worker delivery and stale posts
+        shell: bash
+        env:
+          LD_LIBRARY_PATH: /usr/local/lib
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/probe-root"
+          python3 -B adapters/raktui/desktop/stage.py upstream "$dest" "${{ matrix.variant }}" --probe
+          cp "$dest/package.lock" "$RUNNER_TEMP/probe.lock"
+          diff -r examples/counter/logic "$dest/logic"
+          cd "$dest"
+          blood pkg fetch
+          cmp package.lock "$RUNNER_TEMP/probe.lock"
+          blood check --frozen application/main.blood
+          blood test --frozen application/main.blood
+          blood build --dev --frozen rk_counter.main -o trace
+          status=0
+          ./trace --headless-daemon || status=$?
+          if [[ "$status" == 20 && "$RUNNER_OS" == macOS ]]; then
+            echo "::warning::UNVERIFIED macOS delivery. No offscreen surface. Repeat on a Metal host."
+            echo "macOS returned Unsupported before binding a port." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$status" != 0 ]]; then
+            echo "::error::Counter probe stopped with code $status"
+            exit "$status"
+          fi
+          echo "$RUNNER_OS passed worker delivery, increment, cancel and stale post." >> "$GITHUB_STEP_SUMMARY"
       - name: Verify identity, build, increment and close
+        if: runner.os == 'Linux'
         env:
           LD_LIBRARY_PATH: /usr/local/lib
         run: |
