@@ -114,3 +114,7 @@ Run the [runtime regression controls](../bench/runtime/) before submitting a tra
 ## Browser counter
 
 The [ui.web adapter](../adapters/blood_ui/web/) binds the Blood surface to page lifetime. Dispose it before replacing the page.
+
+## zrowui browser turn
+
+Use the [browser attachment](../adapters/zrowui/web/) with a page-scoped renderer and instance release callback.

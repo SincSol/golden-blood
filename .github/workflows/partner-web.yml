@@ -1,0 +1,49 @@
+name: Partner browser contracts
+on:
+  pull_request:
+    branches: [main]
+    paths: [adapters/contract/browser/**, adapters/zrowui/web/**, .github/workflows/partner-web.yml]
+  push:
+    branches: [main]
+    paths: [adapters/contract/browser/**, adapters/zrowui/web/**, .github/workflows/partner-web.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zrowui-wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BLOOD_JOBS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py --zrowui
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: StringNick/zrowui
+          ref: 82a923a3f997e45214d17cb4e84adb0e420b96d8
+          path: upstream
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c3b7430d145ebedb7248e0b92a86780d14c8c211
+          path: partner-blood
+      - name: Prepare local first-party source
+        shell: bash
+        run: |
+          git -C partner-blood tag v0.0.28
+          echo "BLOOD_PKG_OFFICIAL_REPO=$(python3 -c 'import pathlib; print(pathlib.Path("partner-blood").resolve())')" >> "$GITHUB_ENV"
+      - name: Verify the selected web ABI and the turn trace
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18
+          export BLOOD_CC=clang-18 BLOOD_WASM_LD=wasm-ld-18
+          (cd upstream && blood build --dev --frozen --target wasm32-unknown --emit cdylib zrowui_web_demo -o "$RUNNER_TEMP/zrowui.wasm")
+          node adapters/zrowui/web/test.mjs "$RUNNER_TEMP/zrowui.wasm"
