@@ -9,3 +9,11 @@ See [the portable entry](../examples/portable/probe.blood). Launch with an owned
 Start moves Cold to Ready. Suspend moves Ready to Suspended. Resume moves Suspended to Ready. Repeating a notification at its destination returns Duplicate. Starting while suspended or suspending or resuming before startup returns Invalid. Close moves any living phase to Stopped. Subsequent Close returns Duplicate and other signals return Stopped. No native handle or callback survives in this state machine.
 
 Run `blood test pkg/golden/lifecycle_tests.blood`. The app supplies its arguments explicitly. The package requests no process or window authority.
+
+## Borrow a view during an owner turn
+
+Create one [port](../adapters/contract/port.blood) per app and retain it across recreation. Keep it move-only. Attach a unique nonzero window ID with major version 1 and declare whether the adapter can synchronously lend a view. The protocol is experimental until M2. Only one attachment may be active. A token belongs to that port alone. Never route tokens between apps or use the ID as an address.
+
+Carry a token with worker data. Validate it on the owner thread with `wake`. Resolve any native view solely inside the adapter's synchronous `with_view` callback. Retaining a token confers no native lifetime. An absent view capability returns Unsupported. Cancel before teardown. Only the first Ok from detach authorizes releasing the host listener. Reattachment increments the generation even for the same ID.
+
+Run `blood test adapters/contract` for version rejection, cancellation, duplicate registration and stale delivery. [The portable example](../examples/portable/probe.blood) uses the same gate without a native view.
