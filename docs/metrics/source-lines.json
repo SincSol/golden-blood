@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "3,369",
+  "message": "3,434",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -21,7 +21,7 @@
     "bench/hosts/android/trace.py": 127,
     "bench/hosts/build.py": 56,
     "bench/hosts/ios/check.py": 62,
-    "bench/hosts/ios/trace.py": 67,
+    "bench/hosts/ios/trace.py": 132,
     "bench/hosts/linux.py": 125,
     "bench/hosts/zrowui/headless.py": 53,
     "bench/hosts/zrowui/run.py": 69,
