@@ -1,0 +1,5 @@
+Package {
+    name: "zlane_probe"
+    caps: [.Clock, .Scheduler]
+    deps: [Dep { name: "zrowui_lane", caps: [.Clock, .Scheduler], allow_ffi: true }]
+}

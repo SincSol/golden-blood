@@ -16,34 +16,46 @@ DIGEST = {
 }
 
 
-def install(root, archive=None):
+# Only the zrowui 0.4.1 scratch workspace uses the partner compiler.
+# https://github.com/anomalyco/blood/releases/tag/v0.0.28
+PARTNER = {
+    "macos-arm64": "67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1",
+    "linux-x86_64": "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b",
+    "windows-x86_64": "096ab95093b94792736121437f43f5eed7a240d14030196c126db79dd1f6aa0b",
+}
+
+
+def install(root, archive=None, *, partner=False):
+    version = "0.0.28" if partner else VERSION
     os_name = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
     cpu = platform.machine().lower().replace("amd64", "x86_64")
     host = f"{os_name}-{cpu}"
     suffix = "zip" if os_name == "windows" else "tar.gz"
-    expected = DIGEST[host]
+    expected = (PARTNER if partner else DIGEST)[host]
     dest = Path(tempfile.mkdtemp(dir=root, prefix="blood-"))
     if archive is None:
-        filename = f"blood-{VERSION}-{host}.{suffix}"
+        filename = f"blood-{version}-{host}.{suffix}"
         archive = dest / filename
-        url = f"https://github.com/anomalyco/blood/releases/download/v{VERSION}/{filename}"
+        url = f"https://github.com/anomalyco/blood/releases/download/v{version}/{filename}"
         subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", archive, url], check=True)
     digest = hashlib.sha256()
     with archive.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     if digest.hexdigest() != expected:
-        raise SystemExit(f"Unexpected Blood {VERSION} archive digest for {host}")
+        raise SystemExit(f"Unexpected Blood {version} archive digest for {host}")
     subprocess.run(["tar", "-xf", archive, "-C", dest], check=True)
     binary, = dest.rglob("blood.exe" if os_name == "windows" else "blood")
     banner = subprocess.check_output([binary, "--version"], cwd=dest, text=True).strip()
-    if not banner.startswith(f"blood {VERSION} "):
+    if not banner.startswith(f"blood {version} "):
         raise SystemExit(f"Unexpected compiler version: {banner}")
     print(host, banner, expected)
     return binary.parent
 
 
 if __name__ == "__main__":
-    folder = install(os.environ["RUNNER_TEMP"], Path(sys.argv[1]) if len(sys.argv) == 2 else None)
+    partner = sys.argv[1:] == ["--zrowui"]
+    local = Path(sys.argv[1]) if not partner and len(sys.argv) == 2 else None
+    folder = install(os.environ["RUNNER_TEMP"], local, partner=partner)
     with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as output:
         print(folder, file=output)
