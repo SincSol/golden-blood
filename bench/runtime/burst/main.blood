@@ -9,14 +9,17 @@ priv fn pause_at(label: str) -> bool needs { std.sys.Stdio } {
 }
 
 pub fn main() -> u8 needs { std.sys.Stdio } {
-    provide { std.tasks.PoolTasks } {
+    provide { std.sys.Threads.Live } {
         if !pause_at("ready\n") { return 1 }
         let p = golden.work.pool(4u64)
         for i in 0u64..128u64 {
             if !(golden.work.admit(mut p, i) is .Accepted(_)) { return 2 }
         }
         if !(golden.work.admit(mut p, 128u64) is .Busy) { return 3 }
-        for _ in 0u64..32u64 { let _ = golden.work.batch(mut p, { x => x + 1u64 }) }
+        let signal = try {
+            golden.work.burst(mut p, { move chunk => golden.work.map_chunk(move chunk, { x => x + 1u64 }) })?
+        } catch { std.sys.IoError { .. } => return 10 }
+        if !(signal is .Wake) { return 11 }
         let total = 0u64
         for i in 1u64..129u64 {
             let t = golden.work.receive(mut p) ?? { return 4 }

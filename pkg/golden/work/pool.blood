@@ -119,3 +119,45 @@ pub fn batch(mut p: Pool, execute: |u64| -> u64 from {}) -> Signal needs { std.t
     }
     signal
 }
+
+/// A worker receives only its own input values. No shared pool or callbacks.
+pub struct Chunk { priv values: Vec<u64> }
+
+pub fn map_chunk(move chunk: Chunk, execute: |u64| -> u64 from {}) -> Chunk {
+    for i in 0u64..chunk.values.len() {
+        chunk.values[i] = execute(chunk.values[i])
+    }
+    move chunk
+}
+
+/// Join at most four owned slices on the background dispatcher. A refused
+/// spawn leaves the unstarted suffix queued and earlier outputs drainable.
+priv fn split_burst(jobs: [Job], start: u64, workers: u64, mut results: Vec<u64>,
+    entry: (move Chunk) -> Chunk) -> Option<std.sys.IoError> needs { std.sys.Threads } {
+    if workers == 0u64 || start == jobs.len() { return .None }
+    let end = start + (jobs.len() - start + workers - 1u64) / workers
+    let inputs: Vec<u64> = []
+    for i in start..end { inputs.push(jobs[i].input) }
+    let thread = match std.sys.Thread.spawn(Chunk { values: move inputs }, entry) {
+        .Ok(handle) => handle
+        .Err(err) => return .Some(err.error)
+    }
+    for _ in start..end { results.push(0u64) }
+    let err = split_burst(jobs, end, workers - 1u64, mut results, entry)
+    let output = std.sys.Thread.join(move thread)
+    for i in start..end { results[i] = output.values[i - start] }
+    err
+}
+
+pub fn burst(mut p: Pool, entry: (move Chunk) -> Chunk) -> Signal
+    needs { std.sys.Threads } fails { std.sys.IoError } {
+    let before = pending(p)
+    let results: Vec<u64> = []
+    let err = split_burst(p.waiting.view_of(), 0u64, p.width - active(p), mut results, entry)
+    for result in results {
+        let job = take(mut p) ?? { return .Stale }
+        let _ = finish(mut p, job.id, result)
+    }
+    if err is .Some(e) { fail e }
+    if before == 0u64 && pending(p) != 0u64 { .Wake } else { .Buffered }
+}

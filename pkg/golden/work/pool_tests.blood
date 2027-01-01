@@ -48,3 +48,44 @@ test "dispatch retires a burst and idles with no wake" {
         assert reserved(p) == 0u64
     }
 }
+
+priv fn twice(move chunk: Chunk) -> Chunk {
+    map_chunk(move chunk, { x => x * 2u64 })
+}
+
+test "native burst joins uneven slices and preserves a pending cancellation" {
+    provide { std.sys.Threads.Live } {
+        let p = pool(4u64)
+        for i in 0u64..12u64 { assert admit(mut p, i) is .Accepted(_) }
+        assert cancel(mut p, 1u64) is .Wake
+        let signal = try { burst(mut p, twice)? } catch { std.sys.IoError { .. } => .Stale }
+        assert signal is .Buffered
+        assert active(p) == 0u64 && pending(p) == 12u64
+        let first = receive(mut p) ?? { assert false; return }
+        assert first.result is .Cancelled
+        for i in 1u64..12u64 {
+            let terminal = receive(mut p) ?? { assert false; return }
+            assert terminal.id == i + 1u64
+            if terminal.result is .Value(n) { assert n == i * 2u64 } else { assert false }
+        }
+        assert reserved(p) == 0u64
+    }
+}
+
+test "denied burst returns the job to the dispatcher without starting idle work" {
+    provide { std.sys.Threads.Denied } {
+        let p = pool(1u64)
+        let empty = try { burst(mut p, twice)? } catch { std.sys.IoError { .. } => .Stale }
+        assert empty is .Buffered
+        assert admit(mut p, 9u64) is .Accepted(_)
+        let denied = try { let _ = burst(mut p, twice)?; false } catch { std.sys.IoError { .. } => true }
+        assert denied && active(p) == 0u64 && reserved(p) == 1u64
+        let job = take(mut p) ?? { assert false; return }
+        assert job.input == 9u64
+        assert admit(mut p, 11u64) is .Accepted(_)
+        let busy = try { burst(mut p, twice)? } catch { std.sys.IoError { .. } => .Stale }
+        assert busy is .Buffered && active(p) == 1u64
+        assert cancel(mut p, job.id) is .Buffered
+        assert finish(mut p, job.id, 9u64) is .Wake
+    }
+}
