@@ -2,10 +2,10 @@ name: Generated desktop counter
 on:
   pull_request:
     branches: [main]
-    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [pkg/golden/work/pool.blood, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   push:
     branches: [main]
-    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
+    paths: [pkg/golden/work/pool.blood, bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, bench/runtime/linux_pair.py, apps/golden-cli/**, adapters/blood_ui/desktop.blood, adapters/blood_ui/linux/**, adapters/contract/port.blood, templates/counter/**, examples/counter/logic/**, pkg/golden/*.blood, .github/workflows/counter-app.yml]
   workflow_dispatch:
 
 permissions:

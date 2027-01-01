@@ -52,7 +52,11 @@ pub fn admit(mut p: Pool, input: u64) -> Admission {
 /// Transfer to the next host execution slot. None means stop, never poll.
 pub fn take(mut p: Pool) -> Option<Job> {
     if p.waiting.len() == 0u64 || active(p) >= p.width { return .None }
-    let job = try { p.waiting.remove(0u64)? } catch { std.NotFound { .. } => return .None }
+    let job = if p.waiting.len() == 1u64 {
+        p.waiting.try_pop() ?? { return .None }
+    } else {
+        try { p.waiting.remove(0u64)? } catch { std.NotFound { .. } => return .None }
+    }
     p.live.push(Running { job: job, cancelled: false })
     .Some(job)
 }
@@ -88,7 +92,11 @@ pub fn finish(mut p: Pool, id: u64, output: u64) -> Signal {
     let i = 0u64
     while i < active(p) {
         if p.live[i].job.id == id {
-            let slot = try { p.live.remove(i)? } catch { std.NotFound { .. } => return .Stale }
+            let slot = if i + 1u64 == p.live.len() {
+                p.live.try_pop() ?? { return .Stale }
+            } else {
+                try { p.live.remove(i)? } catch { std.NotFound { .. } => return .Stale }
+            }
             if slot.cancelled { return publish(mut p, id, .Cancelled) }
             return publish(mut p, id, .Value(output))
         }
@@ -98,7 +106,7 @@ pub fn finish(mut p: Pool, id: u64, output: u64) -> Signal {
 }
 
 pub fn receive(mut p: Pool) -> Option<Terminal> {
-    if pending(p) == 0u64 { return .None }
+    if pending(p) <= 1u64 { return p.results.try_pop() }
     .Some(try { p.results.remove(0u64)? } catch { std.NotFound { .. } => return .None })
 }
 

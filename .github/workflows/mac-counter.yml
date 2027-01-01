@@ -2,7 +2,7 @@ name: AppKit counter
 on:
   pull_request:
     branches: [main]
-    paths: [adapters/blood_ui/macos/**, examples/counter/macos/**, examples/counter/presentation/**, .github/workflows/mac-counter.yml]
+    paths: [pkg/golden/work/pool.blood, adapters/blood_ui/macos/**, examples/counter/macos/**, examples/counter/presentation/**, .github/workflows/mac-counter.yml]
   workflow_dispatch:
 
 permissions:

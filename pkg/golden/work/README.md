@@ -21,6 +21,10 @@ browser async operations. The earlier batch helper remains available to
 callers supplying their own Tasks provider. Blood PoolTasks retains threads
 after a burst on the tested hosts. Do not use it for idle-sensitive work.
 
+Only pop the tail for a single waiting job, a single result or the exact
+last running ID. The general removal path preserves order for every other
+case. Keep out-of-order completion and cancellation covered together.
+
 Wake on the first pending terminal. Drain at most 32 or 1 ms per turn and rearm
 if pending is positive. Buffered needs no additional wake. Cancelled running
 work holds its slot until finish. A late or duplicate finish is Stale. Never
