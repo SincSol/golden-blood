@@ -6,7 +6,7 @@ import { fixture } from '../../contract/browser/page.mjs'
 if (process.argv[2]) {
   const module = await WebAssembly.compile(await readFile(process.argv[2]))
   const exports = WebAssembly.Module.exports(module)
-  for (const name of ['page_open', 'page_turn', 'page_count', 'page_close']) {
+  for (const name of ['page_open', 'page_turn', 'page_count', 'page_close', 'page_refont']) {
     assert(exports.some(e => e.name === name && e.kind === 'function'), name)
   }
 }

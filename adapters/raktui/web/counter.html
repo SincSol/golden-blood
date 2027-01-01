@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Isolated RaktUI counter</title>
+<style>body{margin:0} main,canvas{position:relative;width:480px;height:320px}</style>
+<main><canvas></canvas></main>
+<script>
+window.addEventListener('error', e => { window.failure = e.message })
+window.addEventListener('unhandledrejection', e => { window.failure = String(e.reason) })
+</script>
+<script type="module" src="./counter.mjs"></script>
