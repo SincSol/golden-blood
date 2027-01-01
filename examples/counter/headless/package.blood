@@ -1,0 +1,5 @@
+Package {
+    name: "counter.headless"
+    caps: []
+    deps: [Dep { name: "counter.logic", caps: [] }, Dep { name: "golden", caps: [] }, Dep { name: "golden.contract", caps: [] }]
+}

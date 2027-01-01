@@ -17,3 +17,9 @@ Create one [port](../adapters/contract/port.blood) per app and retain it across 
 Carry a token with worker data. Validate it on the owner thread with `wake`. Resolve any native view solely inside the adapter's synchronous `with_view` callback. Retaining a token confers no native lifetime. An absent view capability returns Unsupported. Cancel before teardown. Only the first Ok from detach authorizes releasing the host listener. Reattachment increments the generation even for the same ID.
 
 Run `blood test adapters/contract` for version rejection, cancellation, duplicate registration and stale delivery. [The portable example](../examples/portable/probe.blood) uses the same gate without a native view.
+
+## Replay the counter offline
+
+Run `blood test examples/counter/headless` from the root. [The demo](../examples/counter/headless/drive.blood) shows, increments, hides, resumes, increments again and quits at 15 ms of fake time. Both replays must finish at two. Invalid input includes a backwards timestamp and a click while hidden. No clock or UI service is available to this fixture.
+
+The [logic package](../examples/counter/logic/count.blood) contains only count and increment. Import it unchanged from each presentation. Run `blood run portable.main` for a zero-exit smoke test. This trace supplies no frame or service timing evidence. Measure the 20 ms first-frame and 10 µs call limits and missed frames with attached hosts under #38.

@@ -1,0 +1,19 @@
+namespace counter.headless
+
+test "two independent offline runs yield count two at fifteen milliseconds" {
+    assert demo()
+    assert demo()
+}
+
+test "reject backwards time, events after shutdown and missing close" {
+    let open = Step { at_ms: 2u64, action: .Show }
+    let stop = Step { at_ms: 4u64, action: .Quit }
+    let early = Step { at_ms: 1u64, action: .Increment }
+    let late = Step { at_ms: 5u64, action: .Increment }
+    let hide = Step { at_ms: 3u64, action: .Hide }
+    assert replay([open, early]) is .ClockReversed
+    assert replay([open, hide, late]) is .Inactive
+    assert replay([open, stop, late]) is .Inactive
+    assert replay([open]) is .MissingClose
+    assert replay([open, stop, stop]) is .Complete { value: 0u64, elapsed_ms: 4u64 }
+}
