@@ -1,0 +1,39 @@
+namespace golden.providers
+
+test "duplicate tray offers never prompt or invoke a backend" {
+    let host = Offer { service: .Tray, provider: .Host }
+    let plugin = Offer { service: .Tray, provider: .Plugin }
+    let prompts = 0u64
+    let calls = 0u64
+    let reg = registry()
+    assert register(mut reg, [host, plugin], .Tray) is .Duplicate
+    let result = dispatch(reg, .Tray,
+        { _ => prompts += 1u64; true }, { _, _ => calls += 1u64 })
+    assert result is .Unsupported
+    assert select([plugin, host], .Tray) is .Duplicate
+    assert select([host, host], .Tray) is .Duplicate
+    assert select([host, plugin], .Dialog) is .Unsupported
+    assert prompts == 0u64 && calls == 0u64
+}
+
+test "both provider types use the same broker on every call" {
+    let offers = [Offer { service: .Tray, provider: .Host }, Offer { service: .Dialog, provider: .Plugin }]
+    let checks = 0u64
+    let sends = 0u64
+    let services: Vec<Service> = [.Tray, .Dialog]
+    let reg = registry()
+    for service in services {
+        assert register(mut reg, offers, service) is .Selected(_)
+        assert register(mut reg, offers, service) is .Duplicate
+        let result = dispatch(reg, service, { s => checks += 1u64; s == service },
+            { provider, s =>
+                if s == service && ((provider is .Host && s is .Tray) || (provider is .Plugin && s is .Dialog)) {
+                    sends += 1u64
+                }
+            })
+        assert result is .Delivered(_)
+        assert dispatch(reg, service, { _ => checks += 1u64; false },
+            { _, _ => sends += 1u64 }) is .Denied
+    }
+    assert checks == 4u64 && sends == 2u64
+}

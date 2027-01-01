@@ -35,3 +35,9 @@ See [the failure and retry example](../examples/portable/probe.blood) and run `b
 Run `blood test adapters/contract/tests` with no window. [The fixture](../adapters/contract/tests/replay.blood) prescribes a controlled trace with two attachments of the same ID. Supply observations from the actual receiver and denote each delivery by its generation. Report StaleDropped against generation one only when that completion was discarded. A successful wake must name generation two. The borrower runs once inside the owner turn. A denied request has no dispatch.
 
 Expect Passed for the complete trace. [Negative controls](../adapters/contract/tests/replay_tests.blood) cover a duplicate owner and provider, stale delivery, extra back action, unauthorized dispatch, incomplete coverage and a late event. The six-target probe exercises the portable verifier. Event order alone cannot validate inset measurements, rendering, native callback registration or real platform support. Keep those receipts separate.
+
+## Choose one service provider
+
+Create a [registry](../adapters/contract/providers/select.blood) once per app. Supply the full set of offers when registering a tray, dialog or notification service. Only Selected permits installing a handler. Two offers, including identical ones, return Duplicate before registration. A second registration cannot replace the original. No matching backend yields Unsupported.
+
+The service dispatcher requires an authorization callback on every request. Wire the trusted broker at composition time. The [portable example](../examples/portable/probe.blood) denies its tray request. Run `blood test adapters/contract/providers` to see allowed and revoked calls for both provider types. These tests exercise dispatch semantics and grant no OS authority. Native service timing and frame attribution remain unmeasured.

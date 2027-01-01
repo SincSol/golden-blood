@@ -1,0 +1,73 @@
+namespace golden.providers
+
+/// Only services with host overlap participate in selection.
+@derive(Copy, Eq)
+pub enum Service { Tray, Dialog, Notification }
+
+@derive(Copy, Eq)
+pub enum Provider { Host, Plugin }
+
+@derive(Copy)
+pub struct Offer { service: Service, provider: Provider }
+
+@derive(Copy)
+pub enum Selection { Selected(Provider), Duplicate, Unsupported }
+
+@derive(Copy)
+pub enum Outcome { Delivered(Provider), Denied, Unsupported }
+
+/// Resolve before registering a native callback. Do not pick the first duplicate.
+pub fn select(offers: [Offer], requested: Service) -> Selection {
+    let found: Option<Provider> = .None
+    for offer in offers {
+        if offer.service == requested {
+            if found is .Some(_) { return .Duplicate }
+            found = .Some(offer.provider)
+        }
+    }
+    if found is .Some(provider) { .Selected(provider) } else { .Unsupported }
+}
+
+/// One slot per service, owned by the app. Rebuilding configuration needs a new registry.
+pub struct Registry {
+    priv tray: Option<Provider>,
+    priv dialog: Option<Provider>,
+    priv notification: Option<Provider>,
+}
+
+pub fn registry() -> Registry {
+    Registry { tray: .None, dialog: .None, notification: .None }
+}
+
+priv fn lookup(reg: Registry, service: Service) -> Option<Provider> {
+    match service {
+        .Tray => reg.tray,
+        .Dialog => reg.dialog,
+        .Notification => reg.notification,
+    }
+}
+
+/// Only Selected authorizes installing a handler. A second call cannot replace it.
+pub fn register(mut reg: Registry, offers: [Offer], service: Service) -> Selection {
+    if lookup(reg, service) is .Some(_) { return .Duplicate }
+    let result = select(offers, service)
+    if result is .Selected(provider) {
+        match service {
+            .Tray => reg.tray = .Some(provider),
+            .Dialog => reg.dialog = .Some(provider),
+            .Notification => reg.notification = .Some(provider),
+        }
+    }
+    result
+}
+
+/// Recheck authority on every call. A host provider has no implicit permissions.
+pub fn dispatch(reg: Registry, service: Service,
+                authorize: |Service| -> bool, send: |Provider, Service| -> ()) -> Outcome {
+    if lookup(reg, service) is .Some(provider) {
+        if !authorize(service) { return .Denied }
+        send(provider, service)
+        return .Delivered(provider)
+    }
+    .Unsupported
+}
