@@ -16,8 +16,37 @@ not verify a native window, wake or timing.
 The example uses [raktui.run](https://github.com/rbaljinder/RaktUI/blob/183d93c1fd254bd9915a28891b3c7313804e04cc/raktui/core/run.blood#L508).
 The [custom-loop recipe](https://github.com/rbaljinder/RaktUI/blob/183d93c1fd254bd9915a28891b3c7313804e04cc/docs/toolkit.md#a-window-of-your-own)
 uses Runner.wake_now on the owner, with Theme.ready and Theme.after.
-Do not invoke those from a worker. Request a detachable post-poll callback
-from the run owner with one revocable wake token, invalidated before close.
-This would preserve native event handling without another loop. No upstream
-contact. Until then the run entry handles toolkit input only. Mac and Windows
-input, worker delivery and timing are UNVERIFIED.
+Do not invoke those from a worker.
+
+## Native wake probe
+
+Add `--probe` to the staging command. Keep this test-only C producer out
+of app builds. In the new root run `blood pkg fetch`, compare the lock and
+logic again, then run the following commands.
+
+```sh
+blood check --frozen application/main.blood
+blood test --frozen application/main.blood
+blood build --dev --frozen rk_counter.main -o trace
+./trace --headless-daemon
+```
+
+Both variants expose [Opened](https://github.com/rbaljinder/RaktUI/blob/183d93c1fd254bd9915a28891b3c7313804e04cc/raktui/core/run.blood#L420).
+Use its shell and scene on the owner. The probe replaces the opaque
+`take` step with a bounded [poll_inputs](https://github.com/rbaljinder/RaktUI/blob/183d93c1fd254bd9915a28891b3c7313804e04cc/pkg/ui/window/core.blood#L1461)
+batch. Pass ordinary events to Theme.hear. Only the test worker posts
+60003. Check its lease, deliver Increment through App.on, invalidate
+the scene and call Opened.show. This counter emits no commands.
+Never use an event number alone as authority for a service result.
+
+Zero means exactly one increment, then cancellation, detach and rejection
+of a real post after close. Code 20 means Unsupported before attaching.
+Codes 21–22 indicate a binding error, 23–25 delivery and 26–30 shutdown.
+The local M4 Pro built both variants and passed the unopened-owner
+controls. Both returned 20. Mac delivery remains UNVERIFIED. The Linux
+visible click test uses the normal entry separately. Offscreen delivery
+alone cannot establish interactive window support or timing.
+
+An upstream post-poll callback with a revocable wake token would let
+`raktui.run` deliver completions without splitting out the poll step.
+The isolated probe needs no upstream change. No upstream contact.
