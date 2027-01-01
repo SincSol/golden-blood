@@ -106,3 +106,15 @@ See [worker admission](../pkg/golden/work/) and the portable cancellation exampl
 ## Edit budget checks
 
 Run [the paired gate](../bench/loop/#m2-paired-lifecycle-gate) in a new directory. Inspect all six traces even on failure.
+
+## Runtime budget checks
+
+Run the [runtime regression controls](../bench/runtime/) before submitting a trace. Missing evidence blocks certification.
+
+## Browser counter
+
+The [ui.web adapter](../adapters/blood_ui/web/) binds the Blood surface to page lifetime. Dispose it before replacing the page.
+
+## zrowui browser turn
+
+Use the [browser attachment](../adapters/zrowui/web/) with a page-scoped renderer and instance release callback.

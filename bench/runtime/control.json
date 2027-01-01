@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "host": "synthetic",
+  "toolchain": "control",
+  "driver": "control",
+  "adapter": "control",
+  "scenario": "counter",
+  "target": "linux",
+  "instructions": 1000,
+  "copies": 1,
+  "allocations": 4,
+  "first_frame_ns": 50000000,
+  "rss_bytes": 20000000,
+  "binary_bytes": 500000,
+  "idle_wakes": 0,
+  "idle_cpu_ns": 0,
+  "rss_growth_bytes": 0,
+  "dispatch_ns": 1000,
+  "missed_frames": 0,
+  "idle_seconds": 600,
+  "soak_seconds": 28800
+}
