@@ -1,20 +1,5 @@
 namespace rk_counter
 
-struct Model { value: counter.logic.Counter }
-enum Action { Increment }
-
-impl raktui.App<Action> for Model {
-    fn draw(s: Model, t: raktui.Theme, mut v: ui.View<Action>) {
-        let n = counter.logic.value(s.value)
-        v.col("counter", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { row =>
-            raktui.button(mut row, t, "increment", "Count $n", raktui.ButtonSpec { variant: .Primary }, .Increment)
-        }
-    }
-    fn on(mut s: Model, mut _t: raktui.Theme, _action: Action, mut _commands: ui.Cmds<Action>) {
-        let _ = counter.logic.increment(mut s.value)
-    }
-}
-
 pub fn main() -> u8 needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     provide { ui.WindowHost } {
         let theme = raktui.Theme.load("assets", "workshop", "cobalt", .Light)?

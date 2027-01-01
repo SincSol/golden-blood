@@ -1,0 +1,33 @@
+namespace rk_counter
+
+@export("page_open")
+pub fn open(width: f32, height: f32, dark: bool, density: u32, still: bool,
+    assets: [u8], look: [u8], palette: [u8], tables: [u8]) -> u64 {
+    let theme = raktui.page.theme(assets, look, palette, dark, density, still, tables)
+    let model = Model { value: counter.logic.initial() }
+    provide { ui.WindowHost } {
+        let page = raktui.page.Page.open("Counter", width, height, move theme, move model)
+        std.hot.box_new<raktui.page.Page<Model, Action>>(move page)
+    }
+}
+
+@export("page_turn")
+pub fn turn(handle: u64) -> f64 {
+    let .Some(page) = std.hot.try_box_take<raktui.page.Page<Model, Action>>(handle) else { return -1.0 }
+    defer { std.hot.box_put<raktui.page.Page<Model, Action>>(handle, move page) }
+    provide { ui.WindowHost, std.sys.Fs.Empty, raktui.page.Files, raktui.page.Fetched } {
+        page.turn()
+    }
+}
+
+@export("page_count")
+pub fn count(handle: u64) -> u64 {
+    let .Some(page) = std.hot.try_box_take<raktui.page.Page<Model, Action>>(handle) else { return std.u64.MAX }
+    defer { std.hot.box_put<raktui.page.Page<Model, Action>>(handle, move page) }
+    counter.logic.value(page.win.app.app.value)
+}
+
+@export("page_close")
+pub fn close(handle: u64) -> bool {
+    std.hot.try_box_drop<raktui.page.Page<Model, Action>>(handle)
+}
