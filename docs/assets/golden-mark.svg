@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-labelledby="title">
+<title id="title">Golden Blood droplet mark</title>
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9ac"/><stop offset=".48" stop-color="#f0bc42"/><stop offset="1" stop-color="#9f6415"/></linearGradient></defs>
+<path fill="url(#gold)" fill-rule="evenodd" d="M120 15C138 54 213 117 213 165C213 217 170 250 120 250C70 250 27 217 27 165C27 117 102 54 120 15ZM120 78C108 105 60 145 60 176C60 210 88 231 120 231C152 231 180 210 180 176C180 145 132 105 120 78Z"/>
+</svg>
