@@ -1,0 +1,16 @@
+namespace portable
+
+/// Exercise the actual portable packages in every development target build.
+@export("golden_probe")
+pub fn probe() -> i32 {
+    let app = golden.launch([])
+    if !(golden.advance(mut app, .Start) is .Changed) { return 1 }
+    if !(golden.advance(mut app, .Suspend) is .Changed) { return 2 }
+    if !(golden.advance(mut app, .Resume) is .Changed) { return 3 }
+    if !(golden.advance(mut app, .Resume) is .Duplicate) { return 4 }
+    if !(golden.advance(mut app, .Close) is .Changed) { return 5 }
+    if !(golden.advance(mut app, .Close) is .Duplicate) { return 6 }
+    42
+}
+
+test "portable launch" { assert probe() == 42 }

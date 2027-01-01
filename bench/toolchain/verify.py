@@ -19,7 +19,10 @@ def verify(binary, version, work, compare):
     manifest = (ROOT / "workspace.blood").read_text()
     if 'toolchain: "0.0.30"' not in manifest:
         raise ValueError("Review both compiler lanes before changing the root pin")
-    (root / "workspace.blood").write_text(manifest.replace("0.0.30", version))
+    # This compatibility control intentionally contains just the two M0 fixtures.
+    (root / "workspace.blood").write_text(
+        'Workspace { toolchain: "' + version +
+        '", members: ["bench/toolchain/permission", "bench/toolchain/probe"] }\n')
     lock = (ROOT / "package.lock").read_bytes()
     (root / "package.lock").write_bytes(lock)
 

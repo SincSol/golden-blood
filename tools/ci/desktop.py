@@ -29,6 +29,10 @@ def main():
             subprocess.run(["blood", "build", "--dev", "--frozen", "toolchain_probe.main",
                             "-o", binary], cwd=ROOT, check=True)
             subprocess.run([binary], cwd=work, check=True)
+        app = Path(work) / ("portable.exe" if os.name == "nt" else "portable")
+        subprocess.run(["blood", "build", "--dev", "--frozen", "portable.main", "-o", app],
+                       cwd=ROOT, check=True)
+        subprocess.run([app], cwd=work, check=True)
         if (ROOT / "package.lock").read_bytes() != lock:
             raise SystemExit("Frozen checks changed package.lock")
 

@@ -1,0 +1,33 @@
+namespace golden
+
+test "resume and close each reach the owner once" {
+    let app = launch(["counter", "offline"])
+    assert phase(app) is .Cold
+    assert argument(app, 1u64) is .Some("offline")
+    assert argument(app, 2u64) is .None
+    let calls = 0u64
+    let trace: Vec<Signal> = [.Start, .Start, .Suspend, .Suspend, .Resume, .Resume, .Close, .Close]
+    for input in trace {
+        if advance(mut app, input) is .Changed { calls += 1u64 }
+    }
+    assert calls == 4u64
+    assert phase(app) is .Stopped
+    assert advance(mut app, .Start) is .Stopped
+    assert advance(mut app, .Resume) is .Stopped
+    assert advance(mut app, .Suspend) is .Stopped
+}
+
+test "invalid transitions keep the previous state" {
+    let app = launch([])
+    assert advance(mut app, .Resume) is .Invalid
+    assert advance(mut app, .Suspend) is .Invalid
+    assert phase(app) is .Cold
+    assert advance(mut app, .Start) is .Changed
+    assert advance(mut app, .Suspend) is .Changed
+    assert advance(mut app, .Start) is .Invalid
+    assert phase(app) is .Suspended
+    assert advance(mut app, .Close) is .Changed
+    let failed = launch([])
+    assert advance(mut failed, .Close) is .Changed
+    assert phase(failed) is .Stopped
+}

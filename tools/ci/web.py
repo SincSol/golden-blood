@@ -34,6 +34,11 @@ def main():
                         "--target", "wasm32-unknown", "target_probe", "-o", output],
                        cwd=ROOT / "bench/targets", env=env, check=True)
         subprocess.run(["node", ROOT / "tools/ci/web.mjs", output], check=True)
+        portable = Path(tmp) / "portable.wasm"
+        subprocess.run(["blood", "build", "--dev", "--frozen", "--emit", "cdylib",
+                        "--target", "wasm32-unknown", "portable", "-o", portable],
+                       cwd=ROOT, env=env, check=True)
+        subprocess.run(["node", ROOT / "tools/ci/web.mjs", portable], check=True)
 
 
 if __name__ == "__main__":
