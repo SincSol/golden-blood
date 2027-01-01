@@ -1,4 +1,5 @@
 """Exercise the receiver against the pinned host types without installing an app."""
+import argparse
 from pathlib import Path
 import shutil
 import subprocess
@@ -59,5 +60,8 @@ def run(source, target):
 
 
 if __name__ == "__main__":
-    for platform in ("android", "ios"):
-        run(Path(sys.argv[1]).resolve(), platform)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--target", choices=("android", "ios"), default="android")
+    args = parser.parse_args()
+    run(args.source.resolve(), args.target)

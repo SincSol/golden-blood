@@ -6,7 +6,7 @@ Run `blood test adapters/zrowui/ios` then `blood test examples/portable`. The po
 
 ## Replay partner input
 
-Run `python3 -B bench/hosts/zrowui/mobile.py /path/to/zrowui` with Blood
+Run `python3 -B bench/hosts/zrowui/mobile.py /path/to/zrowui --target ios` on macOS with Xcode and Blood
 0.0.28 and the clean [partner pin](https://github.com/StringNick/zrowui/tree/82a923a3f997e45214d17cb4e84adb0e420b96d8).
 The [event mapping](partner/main.blood) consumes real SystemEvent and
 Screen types on desktop. The probe checks arm64 iOS 17.4 intermediate
