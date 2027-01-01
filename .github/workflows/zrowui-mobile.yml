@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths: &paths
       - adapters/zrowui/android/**
+      - adapters/zrowui/ios/**
+      - examples/counter/logic/**
       - adapters/contract/*.blood
       - adapters/contract/lifetime/**
       - pkg/golden/*.blood
@@ -48,5 +50,5 @@ jobs:
         run: |
           git -C partner-blood tag v0.0.28
           echo "BLOOD_PKG_OFFICIAL_REPO=$(python3 -c 'import pathlib; print(pathlib.Path("partner-blood").resolve())')" >> "$GITHUB_ENV"
-      - name: Replay host input and inspect the Android target
+      - name: Replay host input and inspect both mobile targets
         run: python3 -B bench/hosts/zrowui/mobile.py upstream

@@ -10,7 +10,7 @@ from run import PIN
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def run(source):
+def run(source, target):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=source, text=True).strip()
 
@@ -21,6 +21,11 @@ def run(source):
         "lifetime": "adapters/contract/lifetime",
         "receiver": "adapters/zrowui/android", "input": "adapters/zrowui/android/partner",
     }
+    entry, triple = "activity_input.main", "aarch64-unknown-linux-android28"
+    if target == "ios":
+        members.update(receiver="adapters/zrowui/ios", input="adapters/zrowui/ios/partner",
+                       logic="examples/counter/logic")
+        entry, triple = "scene_input.main", "arm64-apple-ios17.4"
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "upstream"
         shutil.copytree(source, root, ignore=shutil.ignore_patterns(".git"))
@@ -40,18 +45,19 @@ def run(source):
             raise ValueError("Partner lock changed")
         output = Path(tmp) / ("input.exe" if sys.platform == "win32" else "input")
         subprocess.run(["blood", "check", "--frozen", "app/input/main.blood"], cwd=root, check=True)
-        subprocess.run(["blood", "build", "--dev", "--frozen", "activity_input.main", "-o", output],
+        subprocess.run(["blood", "build", "--dev", "--frozen", entry, "-o", output],
                        cwd=root, check=True)
         subprocess.run([output], cwd=root, check=True, timeout=15)
-        ir = Path(tmp) / "android-ir"
-        subprocess.run(["blood", "build", "--dev", "--frozen", "--target", "android-arm64",
-                        "--emit", "ir", "activity_input.main", "-o", ir], cwd=root, check=True)
+        ir = Path(tmp) / "target-ir"
+        subprocess.run(["blood", "build", "--dev", "--frozen", "--target", target + "-arm64",
+                        "--emit", "ir", entry, "-o", ir], cwd=root, check=True)
         manifest = (ir / "MANIFEST.txt").read_text().splitlines()
-        if manifest[:3] != ["schema: b2.seed.ir.v1", "entry: activity_input.main",
-                            "target: aarch64-unknown-linux-android28"] or not any(ir.glob("*.ll")):
-            raise ValueError("Expected Android arm64 API 28 IR for the partner receiver")
-        print("zrowui host types, two Activity generations and one back exit passed on desktop")
+        if manifest[:3] != ["schema: b2.seed.ir.v1", "entry: " + entry,
+                            "target: " + triple] or not any(ir.glob("*.ll")):
+            raise ValueError(f"Unexpected partner IR {manifest[:3]}")
+        print(f"zrowui {target} replay passed on desktop with {triple} IR")
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve())
+    for platform in ("android", "ios"):
+        run(Path(sys.argv[1]).resolve(), platform)
