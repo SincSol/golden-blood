@@ -42,13 +42,19 @@ def verify(name):
         gate = browser.check
     else:
         summary = desktop_pair.compare(record["pairs"])
+    controls = {"windows-initial", "macos-initial", "macos-repeat"}
+    if name.startswith("macos-"):
+        for pair in record["pairs"]:
+            for lane in ("bare", "attached"):
+                if pair[lane]["frame_ns"][2] <= 16_666_667:
+                    raise ValueError("Missing recorded fourth-presentation stall")
     try:
         gate(summary)
     except RuntimeError:
-        if name not in ("windows-initial", "macos-initial"):
+        if name not in controls:
             raise
     else:
-        if name in ("windows-initial", "macos-initial"):
+        if name in controls:
             raise ValueError(f"The recorded {name} regression must fail")
     if summary != record["summary"]:
         raise ValueError("Summary changed for job " + str(record["job"]))
@@ -57,5 +63,5 @@ def verify(name):
 
 if __name__ == "__main__":
     worker_checkpoints()
-    for target in ("chrome", "linux", "macos-initial", "windows-initial", "windows"):
+    for target in ("chrome", "linux", "macos-initial", "macos-repeat", "windows-initial", "windows"):
         verify(target)
