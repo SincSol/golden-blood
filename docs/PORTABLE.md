@@ -130,3 +130,7 @@ See the [owner replay](../adapters/blood_ui/android/). A passing transition trac
 ## Reject stale ZhScene events after replacement
 
 See the [owner replay](../adapters/zrowui/ios/). A passing transition trace covers the adapter logic only.
+
+## Discard keyboard and back events from a retired HostActivity
+
+See the [owner replay](../adapters/zrowui/android/). A passing transition trace covers the adapter logic only.
