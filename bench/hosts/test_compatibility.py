@@ -1,4 +1,5 @@
 import unittest
+import json
 from pathlib import Path
 from compatibility import FIELDS, REQUIRED, TARGETS, catalog, level, table
 
@@ -24,6 +25,24 @@ class Publication(unittest.TestCase):
             for receipt in row["evidence"]:
                 partial = [item for item in row["evidence"] if item != receipt]
                 self.assertEqual(level(dict(row, evidence=partial)), "planned")
+
+    def test_short_pairs(self):
+        directory = Path(__file__).resolve().parents[1] / "results/linux-x64"
+        rows = [json.loads(line) for line in (directory / "counter.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 8)
+        doc = (directory.parents[2] / "docs/compatibility.md").read_text()
+        for number in range(4):
+            pair = [r for r in rows if r["pair"] == number]
+            if number % 2:
+                pair.reverse()
+            a, b = pair
+            self.assertEqual((a["lane"], b["lane"]), ("bare", "attached"))
+            self.assertEqual(b["dev_bytes"] - a["dev_bytes"], 4888)
+            for row in pair:
+                self.assertGreaterEqual(row["idle_ns"], 5_000_000_000)
+                self.assertEqual((row["ticks"], row["ticks_per_second"]), (0, 100))
+            ms = (b["visible_upper_ns"] - a["visible_upper_ns"]) / 1e6
+            self.assertIn(f'{number} | {ms:.3f} | {b["end_rss"] - a["end_rss"]}', doc)
 
     def test_ambiguous_or_untrusted(self):
         row = catalog()[0]

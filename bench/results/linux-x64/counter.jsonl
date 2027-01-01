@@ -1,0 +1,8 @@
+{"dev_bytes":3203088,"end_rss":146595840,"height":320,"idle_ns":5000122537,"lane":"bare","pair":0,"start_rss":146595840,"ticks":0,"ticks_per_second":100,"visible_upper_ns":122160804,"width":480}
+{"dev_bytes":3207976,"end_rss":146432000,"height":320,"idle_ns":5000133495,"lane":"attached","pair":0,"start_rss":146432000,"ticks":0,"ticks_per_second":100,"visible_upper_ns":128285290,"width":480}
+{"dev_bytes":3207976,"end_rss":146661376,"height":320,"idle_ns":5000130503,"lane":"attached","pair":1,"start_rss":146661376,"ticks":0,"ticks_per_second":100,"visible_upper_ns":130292263,"width":480}
+{"dev_bytes":3203088,"end_rss":146550784,"height":320,"idle_ns":5000129739,"lane":"bare","pair":1,"start_rss":146550784,"ticks":0,"ticks_per_second":100,"visible_upper_ns":120485682,"width":480}
+{"dev_bytes":3203088,"end_rss":146497536,"height":320,"idle_ns":5000179612,"lane":"bare","pair":2,"start_rss":146497536,"ticks":0,"ticks_per_second":100,"visible_upper_ns":129423712,"width":480}
+{"dev_bytes":3207976,"end_rss":146481152,"height":320,"idle_ns":5000118494,"lane":"attached","pair":2,"start_rss":146481152,"ticks":0,"ticks_per_second":100,"visible_upper_ns":121334012,"width":480}
+{"dev_bytes":3207976,"end_rss":146526208,"height":320,"idle_ns":5000162135,"lane":"attached","pair":3,"start_rss":146526208,"ticks":0,"ticks_per_second":100,"visible_upper_ns":121487908,"width":480}
+{"dev_bytes":3203088,"end_rss":146653184,"height":320,"idle_ns":5000123018,"lane":"bare","pair":3,"start_rss":146653184,"ticks":0,"ticks_per_second":100,"visible_upper_ns":121170659,"width":480}
