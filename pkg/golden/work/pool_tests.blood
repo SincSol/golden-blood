@@ -89,3 +89,16 @@ test "denied burst returns the job to the dispatcher without starting idle work"
         assert finish(mut p, job.id, 9u64) is .Wake
     }
 }
+
+test "first dispatch wave uses the existing bounded storage" {
+    for width in 1u64..5u64 {
+        let p = pool(width)
+        let before = retained_bytes(p)
+        for i in 0u64..width { assert admit(mut p, i) is .Accepted(_) }
+        for _ in 0u64..width { assert take(mut p) is .Some(_) }
+        for i in 0u64..width { let _ = finish(mut p, i + 1u64, i) }
+        assert pending(p) == width && retained_bytes(p) == before
+    }
+    let disabled = pool(0u64)
+    assert admit(mut disabled, 0u64) is .Busy
+}

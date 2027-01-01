@@ -28,8 +28,12 @@ pub struct Pool {
 }
 
 pub fn pool(cores: u64) -> Pool {
-    Pool { next: 1u64, width: if cores > 4u64 { 4u64 } else { cores },
-        waiting: [], live: [], results: [] }
+    // Reserve only the first wave, so its admission, handoff and completion
+    // do not allocate while the owner is preparing a frame.
+    let width = if cores > 4u64 { 4u64 } else { cores }
+    Pool { next: 1u64, width: width,
+        waiting: Vec.with_capacity<Job>(width), live: Vec.with_capacity<Running>(width),
+        results: Vec.with_capacity<Terminal>(width) }
 }
 
 pub fn active(p: Pool) -> u64 { p.live.len() }
