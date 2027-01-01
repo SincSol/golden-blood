@@ -3,7 +3,7 @@
 Blood 0.0.30, development settings, no plugins. The runs use the same
 counter logic in both lanes. Run `python3 -B bench/results/presentation/verify.py`
 to recompute the summaries from the stored samples. The verifier requires
-the original Windows failure to remain detectable. Negative differences in
+the original macOS and Windows failures to remain detectable. Negative differences in
 a single run do not establish a speed advantage.
 
 ## Startup and dispatch
@@ -18,6 +18,7 @@ Target | First bare ms | First attached ms | Change ms | Dispatch µs | Late bar
 ---|---:|---:|---:|---:|---:|---
 [Chrome](chrome.json) | 56 | 52 | −4 | 3.010 | 0 / 0 | Pass
 [Linux](linux.json) | 151.299 | 151.007 | −0.292 | 5.321 | 0 / 0 | Pass
+[macOS initial](macos-initial.json) | 148.671 | 205.400 | +56.729 | 7.292 | 22 / 22 | Fail
 [Windows initial](windows-initial.json) | 137.286 | 140.381 | +3.094 | 9.800 | 39 / 44 | Fail
 [Windows repeat](windows.json) | 115.982 | 118.831 | +2.849 | 5.600 | 117 / 111 | Pass
 
@@ -38,6 +39,15 @@ budget check passed. Both lanes missed many more deadlines than in the
 first job. The runner variance prevents attributing the difference in late
 frames to the storage change. Repeat on a dedicated host before claiming
 stable frame pacing.
+
+The [macOS 15 run](https://github.com/SincSol/golden-blood/actions/runs/53193879866/job/164725262212)
+at [6709e78](https://github.com/SincSol/golden-blood/tree/6709e78/examples/counter/presentation)
+passed the native menu, two hide and restore cycles, increment and quit.
+Dispatch and missed intervals met their limits. The second slowest first
+presentation in the attached lane took 205.400 ms, against 148.671 ms
+bare. That exceeds the 20 ms difference limit by 36.729 ms. The timer
+includes process launch and host startup. These samples cannot isolate a
+cause. This job used the earlier queue storage policy.
 
 ## Other budgets
 
@@ -97,7 +107,8 @@ separately exercises the current build.
 
 ## Missing evidence
 
-The local macOS menu probe failed before the window opened. iOS and Android
+The local Mac lacked a usable Metal device. The hosted Mac failed startup timing.
+iOS and Android
 have unsigned build results only. Live scenes and Activity rotation remain
 UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
 and size comparisons per target before closing #38. Keep mobile signing
