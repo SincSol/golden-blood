@@ -24,7 +24,9 @@ pub fn resume(handle: u64, id: u64) -> u64 {
 }
 
 @export("gb_scene_increment")
-pub fn increment(handle: u64, epoch: u64) -> bool {
+pub fn increment(handle: u64, epoch: u64) -> bool { apply_increment(handle, epoch) }
+
+fn apply_increment(handle: u64, epoch: u64) -> bool {
     let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
     defer { std.hot.box_put<Binding>(handle, move slot) }
     let token = slot.current ?? { return false }
@@ -42,7 +44,9 @@ pub fn pause(handle: u64, epoch: u64) -> bool {
 }
 
 @export("gb_scene_count")
-pub fn count(handle: u64) -> u64 {
+pub fn count(handle: u64) -> u64 { read_count(handle) }
+
+fn read_count(handle: u64) -> u64 {
     let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return 0u64 }
     defer { std.hot.box_put<Binding>(handle, move slot) }
     golden.ios_counter.value(slot.scene)
