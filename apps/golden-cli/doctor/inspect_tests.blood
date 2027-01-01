@@ -1,0 +1,32 @@
+namespace golden_cli
+
+test "classify each prerequisite separately with a complete report" {
+    let inputs = Inventory { compiler: "blood 0.0.30 (#test)", sdk: true, renderer: true, archive: true }
+    assert diagnose(inputs).code == "GB000"
+    inputs.compiler = "blood 0.0.300 (#bad)"
+    assert diagnose(inputs).code == "GB221"
+    inputs.compiler = ""
+    assert diagnose(inputs).code == "GB221"
+    inputs.compiler = "blood 0.0.30 (#test)"
+    inputs.sdk = false
+    assert diagnose(inputs).code == "GB222"
+    inputs.sdk = true
+    inputs.renderer = false
+    assert diagnose(inputs).code == "GB223"
+    inputs.renderer = true
+    inputs.archive = false
+    let decoded = std.json.decode<Report>(std.json.encode(diagnose(inputs)))?
+    assert decoded.code == "GB224"
+    assert decoded.fix.len() > 0u64 && decoded.status == 4u8
+    assert apple_sdk("26.5")
+    assert !apple_sdk("14.5")
+    assert !apple_sdk("unknown")
+}
+
+test "a foreign phone host is rejected before running a compiler" {
+    provide { std.sys.Host } {
+        assert doctor(["doctor", "--target", "ios", "--json"]).code == "GB202"
+        assert doctor(["doctor", "--target", "android"]).code == "GB202"
+        assert doctor(["doctor", "--target", "web"]).code == "GB202"
+    }
+}

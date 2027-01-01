@@ -1,0 +1,98 @@
+namespace golden_cli
+
+pub fn host_name() -> str {
+    if std.os.macos() { return "macos" }
+    if std.os.linux() { return "linux" }
+    if std.os.windows() { return "windows" }
+    "unknown"
+}
+
+pub struct Inventory { compiler: str, sdk: bool, renderer: bool, archive: bool }
+
+/// Only run fixed probes. Paths and native error messages stay out of diagnostics.
+pub fn query(program: str, args: [str]) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command(program)
+    cmd.timeout_ns = 10000000000u64
+    cmd.stderr = .Null
+    for word in args { std.sys.arg(mut cmd, word.clone()) }
+    let result = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return "" }
+    if result.status is .Code { code: 0u8 } { return result.stdout.trim().clone() }
+    ""
+}
+
+priv fn present(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+priv fn apple_sdk(version: str) -> bool {
+    for part in version.split(".") {
+        let major = try { std.num.parse_u64(part)? } catch {
+            std.Malformed { .. } => return false,
+            std.Overflow { .. } => return false,
+        }
+        return major >= 15u64
+    }
+    false
+}
+
+pub fn inventory() -> Inventory needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let result = Inventory { compiler: query("blood", ["--version"]), sdk: false, renderer: false, archive: true }
+    if std.os.macos() {
+        let sdk = query("xcrun", ["--sdk", "macosx", "--show-sdk-path"])
+        result.sdk = sdk.len() > 0u64 && apple_sdk(query("xcrun", ["--sdk", "macosx", "--show-sdk-version"]))
+        result.renderer = present("$sdk/System/Library/Frameworks/Metal.framework/Metal.tbd")
+    } else if std.os.windows() {
+        let sdk = std.sys.Env.var("WindowsSdkDir") ?? ""
+        let version = std.sys.Env.var("WindowsSDKVersion") ?? ""
+        let win = std.sys.Env.var("SystemRoot") ?? ""
+        result.sdk = sdk.len() > 0u64 && version.starts_with("10.0.") &&
+            present("$sdk/Include/$version/um/Windows.h")
+        result.renderer = win.len() > 0u64 && present("$win/System32/d3d12.dll") && present("$win/System32/DWrite.dll")
+    } else if std.os.linux() {
+        result.sdk = query("clang-19", ["--version"]).contains("clang version 19.")
+        let lib = "/usr/local/lib/libwgpu_native.so"
+        let h = "/usr/local/include/webgpu"
+        result.renderer = present(lib) && present("$h/wgpu.h") && present("$h/webgpu.h")
+        result.archive = result.renderer &&
+            query("sha256sum", [lib]).starts_with("be0d8270dd9d78e1039eeb413ee21be8a89776a752e56d6b0f57eefbbc2d749c ") &&
+            query("sha256sum", ["$h/wgpu.h"]).starts_with("7bd23656d394f620a804b1f174444ea17082b6d330a2fca0c0e6b1121ec4b284 ") &&
+            query("sha256sum", ["$h/webgpu.h"]).starts_with("a483031c3fed05ea5dd1c74082a71676c46c5b2b820ccca10da515c033efc997 ")
+    }
+    result
+}
+
+pub fn diagnose(input: Inventory) -> Report {
+    if !input.compiler.starts_with("blood 0.0.30 ") {
+        return report("GB221", "Missing or mismatched compiler.", "Select Blood 0.0.30 on PATH.", 4u8)
+    }
+    if !input.sdk {
+        return report("GB222", "Missing target SDK.",
+            "Use macOS SDK 15+, a Windows 10 SDK developer prompt or clang-19 on Linux.", 4u8)
+    }
+    if !input.renderer {
+        return report("GB223", "Missing renderer files.",
+            "Check Metal, Direct3D 12 and DirectWrite, or the Linux wgpu-native headers and library.", 4u8)
+    }
+    if !input.archive {
+        return report("GB224", "Native asset mismatch.", "Restore wgpu-native v29.0.1.1 for Linux x64 and sha256sum.", 4u8)
+    }
+    report("GB000", "Desktop build prerequisites found.", "Verify a real window separately.", 0u8)
+}
+
+pub fn doctor(args: [str]) -> Report needs { std.sys.Env, std.sys.Process, std.sys.Fs } {
+    let target = host_name()
+    let ui = "blood-ui"
+    let i = 1u64
+    while i < args.len() {
+        if args[i] == "--json" { i += 1u64; continue }
+        if i + 1u64 >= args.len() { return usage() }
+        if args[i] == "--target" { target = args[i + 1u64].clone() }
+        else if args[i] == "--ui" { ui = args[i + 1u64].clone() }
+        else { return usage() }
+        i += 2u64
+    }
+    if target != host_name() || ui != "blood-ui" {
+        return report("GB202", "Unsupported desktop selection.", "Choose blood-ui on the current desktop.", 2u8)
+    }
+    diagnose(inventory())
+}
