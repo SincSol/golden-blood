@@ -1,0 +1,5 @@
+Package {
+    name: "golden.ios_counter"
+    caps: []
+    deps: [Dep { name: "golden.lifetime", caps: [] }, Dep { name: "golden.contract", caps: [] }, Dep { name: "counter.logic", caps: [] }]
+}

@@ -40,6 +40,7 @@ pub fn probe() -> i32 {
     if !(golden.work.finish(mut pool, job.id, 0u64) is .Wake) { return 25 }
     let t = golden.work.receive(mut pool) ?? { return 26 }
     if !(t.result is .Cancelled) || golden.work.reserved(pool) != 0u64 { return 27 }
+    if !golden.ios_counter.replay() { return 28 }
     42
 }
 

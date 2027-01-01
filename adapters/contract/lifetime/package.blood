@@ -1,0 +1,5 @@
+Package {
+    name: "golden.lifetime"
+    caps: []
+    deps: [Dep { name: "golden", caps: [] }, Dep { name: "golden.contract", caps: [] }]
+}

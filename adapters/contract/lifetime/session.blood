@@ -1,0 +1,52 @@
+namespace golden.lifetime
+
+/// One session per shell owner. A process restart creates a new session.
+pub struct Session { priv app: golden.App, priv port: golden.contract.Port }
+
+pub fn session() -> Session {
+    Session { app: golden.launch([]), port: golden.contract.port() }
+}
+
+pub fn connect(mut s: Session, id: u64) -> Option<golden.contract.Token> {
+    if golden.phase(s.app) is .Stopped { return .None }
+    if !(golden.contract.attach(mut s.port, id, 1u32, true) is .Ok) { return .None }
+    if golden.phase(s.app) is .Cold {
+        let _ = golden.advance(mut s.app, .Start)
+    } else {
+        let _ = golden.advance(mut s.app, .Resume)
+    }
+    golden.contract.token(s.port)
+}
+
+pub fn active(s: Session, lease: golden.contract.Token) -> bool {
+    golden.phase(s.app) is .Ready && golden.contract.wake(s.port, lease) is .Ok
+}
+
+/// Revoke borrowed view access before any other callback can resume this owner.
+pub fn disconnect(mut s: Session, lease: golden.contract.Token) -> bool {
+    if !(golden.contract.detach(mut s.port, lease) is .Ok) { return false }
+    golden.advance(mut s.app, .Suspend) is .Changed
+}
+
+pub fn visit(s: Session, lease: golden.contract.Token, use_view: |golden.contract.Token| -> ()) -> golden.contract.Status {
+    golden.contract.with_view(s.port, lease, use_view)
+}
+
+pub fn close(mut s: Session, lease: golden.contract.Token) -> bool {
+    if !disconnect(mut s, lease) { return false }
+    golden.advance(mut s.app, .Close) is .Changed
+}
+
+test "duplicate, stale and stopped hosts cannot revive access" {
+    let s = session()
+    assert connect(mut s, 0u64) is .None
+    let a = connect(mut s, 1u64) ?? { assert false; return }
+    assert connect(mut s, 2u64) is .None
+    assert disconnect(mut s, a)
+    let b = connect(mut s, 1u64) ?? { assert false; return }
+    assert !disconnect(mut s, a)
+    assert active(s, b)
+    assert close(mut s, b)
+    assert !close(mut s, b)
+    assert connect(mut s, 1u64) is .None
+}

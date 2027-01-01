@@ -118,3 +118,7 @@ The [ui.web adapter](../adapters/blood_ui/web/) binds the Blood surface to page 
 ## zrowui browser turn
 
 Use the [browser attachment](../adapters/zrowui/web/) with a page-scoped renderer and instance release callback.
+
+## Retire borrowed scene access before iOS restoration
+
+See the [owner replay](../adapters/blood_ui/ios/). A passing transition trace covers the adapter logic only.
