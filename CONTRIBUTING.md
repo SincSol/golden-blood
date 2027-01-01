@@ -26,3 +26,11 @@ Share short, reproducible steps, exact revisions, expected behavior, actual resu
 Keep presentation in the selected UI library. Core and plugins must stay UI-independent. Test logic without a window. Discuss API, permission, dependency, licensing and platform changes before implementation. Do not import code without an appropriate licence. Do not weaken a test or budget to pass CI.
 
 Submit sanitized examples and output. Never include private paths, customer content or keys. Do not sign, publish, upload to a store or merge a release without explicit human authorization. Treat CI output from untrusted changes as untrusted data.
+
+## Check the UI boundary
+
+With Blood 0.0.30 on PATH, run `python3 -B tools/ci/test_boundaries.py` and `python3 -B tools/ci/boundaries.py` at the workspace root. Expect the tests to pass and the second command to print “Blood workspace UI boundary passed”. A failing control in the tests produces `GB710 forbidden UI dependency — golden.plugin.tray -> helper -> local (zrowui_host)`. Move presentation code into an adapter. GB711 means the graph cannot be verified. Check the manifest, lock and compiler pin.
+
+The [CI job](.github/workflows/boundaries.yml) checks the common manifest for macOS, Windows, Linux, Web, iOS and Android. It reads `blood pkg graph --json` and locked dependencies through offline `blood pkg info`. It follows local tests and resolved aliases, then production dependencies of external packages. The tests use real local graphs and simulated external metadata. Keep the adapter contract independent. Adapters, templates and examples can consume UI packages.
+
+This checks declared dependencies in the root workspace. It cannot identify arbitrary renamed forks or code hidden in native archives. Review new dependencies and extend the known names when adding a library. Separate workspaces need their own invocation. Target compilation, device behavior and linked symbols require separate checks.
