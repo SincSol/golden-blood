@@ -13,7 +13,7 @@ Future map — pkg/golden for lifecycle and service ports, perm for scopes, nati
 
 ## Loop
 
-Commands below describe the intended workflow. Golden commands await implementation. Blood commands are [source checked](docs/research/BLOOD_CAPABILITIES.md), local help UNVERIFIED. M0-03 must record `blood --help`, verify the pinned CLI and correct differences before use. FILE is a changed source or its test file.
+Commands below describe the intended workflow. Golden commands await implementation. Blood 0.0.30 is pinned. See [verified commands and limitations](bench/toolchain/README.md). Use `blood --help` and verify each new pin before changing the workflow. FILE is a changed source or its test file.
 
 Step | Command | When | Warm limit
 ---|---|---|---

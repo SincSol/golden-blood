@@ -1,0 +1,4 @@
+namespace golden.perm
+
+/// Only a dotted-name resolution probe. No permission checks live here.
+pub fn probe_value() -> u64 { 42 }

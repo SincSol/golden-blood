@@ -1,0 +1,26 @@
+blood 0.0.28 (#43475fb3, store vintage #b6a0044a)
+usage: blood [options] <verb> [args]
+  new        create a package, library, or workspace (--lib, --workspace)
+  check      typecheck & ownership
+  test       run tests (-k, --list, --release, --guard, --asan/--tsan/--ubsan, --seed, --fuzz, --replay)
+  build      compile binary, shared lib, wasm, or IR (-o, --dev, --opt, --lto, --pgo, --asan/--tsan/--ubsan)
+  run        build and run an entry or .blood script (--release, -- ARGS...)
+  lint       soundness, style & dead-code lints (--fix)
+  map        workspace tree, module deps & outline (many PATH|GLOB)
+  show       inspect symbols in one call: source, --sig, --callers
+  profile    1-screen runtime + compiler performance diagnosis
+  bench      statistical benchmark harness & regression gate
+  pkg        manage dependencies (add, remove, update, lock, fetch, why, info, search)
+  toolchain  manage compiler versions (install, list, default, use)
+
+flags: --db DIR · --store-branch NAME · --json · --color WHEN · --no-color · --frozen · --self-profile · -V
+more:  blood <verb> -h · blood --help-all (rewrite load cache update lsp guide)
+New to Blood? Run `blood guide` (language/CLI), `blood guide std` (stdlib cheat sheet), or `blood guide list` (all topics).
+Upgrading? Run `blood rewrite --to VERSION` (Linux/macOS) or `blood guide upgrading`.
+ok: check
+ok: 0 lint findings
+ok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0
+--dev 5985154 bytes
+--release 118966 bytes
+default 118964 bytes
+workspace_refused package `ui` is claimed by both one/package.blood and two/package.blood
