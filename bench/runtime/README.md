@@ -58,13 +58,22 @@ Build the reviewed reference and candidate separately from the same
 workload. Save raw profiles locally because they include absolute paths.
 
 ```sh
-blood build --dev --frozen dispatch_probe.main -o reference
-blood profile --bin ./reference --runs 6 --save ./reference.json --json > control.json
-# From the candidate checkout, with the reference files available
-blood build --dev --frozen dispatch_probe.main -o candidate
-blood profile --bin ./candidate --runs 6 --compare ./reference.json --json > candidate.json
-python3 -B bench/runtime/compare.py reference.json candidate.json
+# Set REFERENCE and CANDIDATE to the two checkout directories.
+pair=$(mktemp -d)
+cd "$REFERENCE"
+blood build --dev --frozen dispatch_probe.main -o "$pair/dispatch"
+blood profile --bin "$pair/dispatch" --runs 6 --save "$pair/reference.json" --json > "$pair/control.json"
+cd "$CANDIDATE"
+blood build --dev --frozen dispatch_probe.main -o "$pair/dispatch"
+blood profile --bin "$pair/dispatch" --runs 6 --compare "$pair/reference.json" --json > "$pair/candidate.json"
+python3 -B bench/runtime/compare.py "$pair/reference.json" "$pair/candidate.json"
 ```
+
+Use absolute checkout paths and run each step only after its predecessor
+succeeds. Keep the same executable path for both builds. Changing the
+binary name produced `baseline_incompatible` and exit 3 on Blood 0.0.30.
+Only the disposable executable is replaced. Keep the original receipt
+unchanged. Use a new pair directory for every comparison.
 
 Keep the compiler exit status as a separate gate. Compare only the
 candidate file produced against this exact reference. The comparison

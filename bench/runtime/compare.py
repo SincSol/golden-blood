@@ -13,6 +13,14 @@ def verify(base, run):
     target, summary = run["target"], run["summary"]
     if any(not base[k] or base[k] != target[k] for k in ("cpu", "triple", "build_mode")):
         raise ValueError("Incompatible profile target")
+    # Blood canonicalizes the receipt, but may preserve /var in the candidate.
+    entries = [item.get("entry") for item in (base, target)]
+    if any(not isinstance(path, str) or not path.strip() for path in entries):
+        raise ValueError("Missing profile entry")
+    if Path(entries[0]).resolve() != Path(entries[1]).resolve():
+        raise ValueError("Profile both binaries at the same executable path")
+    if target.get("checksum") != CHECKSUM:
+        raise ValueError("Unexpected candidate workload")
     if base["build_mode"] != "bin" or base["args"] or base["failure"] or base["checksum"] != CHECKSUM:
         raise ValueError("Unexpected baseline workload")
     if not run["compare"]["checksum_ok"] or summary["runs"] != base["runs"] or base["runs"] < 6:
@@ -38,10 +46,13 @@ def verify(base, run):
 
 def main(base, run):
     try:
-        status, regressions = verify(json.loads(base.read_text()), json.loads(run.read_text()))
+        candidate = json.loads(run.read_text())
+        if candidate.get("error") == "baseline_incompatible":
+            raise ValueError("Incompatible Blood reference. Check the executable path and target")
+        status, regressions = verify(json.loads(base.read_text()), candidate)
         print(json.dumps(dict(regressions=regressions, baseline=base.resolve().as_uri(), trace=run.resolve().as_uri())))
         return status
-    except (ValueError, OSError, KeyError, TypeError) as error:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError, RuntimeError) as error:
         print("GB762", error)
         return 2
 
