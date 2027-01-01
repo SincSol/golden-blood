@@ -1,4 +1,5 @@
 """Link the unmodified WindowSet fixture against its reachable desktop dependencies."""
+from pathlib import Path
 import subprocess
 import sys
 
@@ -28,11 +29,21 @@ def link(root, ir, output):
         inputs += sources("text_engine", "harfbuzz_source.cc")
         inputs += sources("gpu_d3d12", "d3d12_shaders_embed.c", "d3d12_dxbc.c",
                           "d3d12_device.c", "d3d12_resources.c", "d3d12_surface.c", "d3d12_bridge.c")
-        flags += ["--target=" + target, "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE",
+        # The upstream D3D12 C sources use MinGW's descriptor macros. Keep
+        # those headers and C++ runtime separate from Blood's MSVC-target IR.
+        gcc = Path("C:/msys64/ucrt64/bin/gcc.exe")
+        subprocess.run([gcc, "--version"], check=True)
+        subprocess.run([gcc, "-shared", "-static", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE",
+                        "-D_UNICODE", "-Ipkg/text_engine/c/harfbuzz", *inputs[len(shards):],
+                        "-Wl,--export-all-symbols", "-Wl,--out-implib,../fixture.dll.a",
+                        "-o", "../fixture.dll", "-lstdc++", "-luser32", "-lole32", "-luuid",
+                        "-lgdi32", "-lwinpthread"], cwd=root, check=True, timeout=240)
+        inputs = inputs[:len(shards)] + ["../fixture.dll.a"]
+        flags += ["--target=" + target,
                   "-fms-runtime-lib=dll", "-fuse-ld=lld", "-Wl,/NODEFAULTLIB:libcmt",
                   "-Wl,/STACK:8388608", "-Wl,/OPT:REF", "-lkernel32", "-lsynchronization",
                   "-lbcrypt", "-lws2_32", "-llegacy_stdio_definitions", "-lmsvcrt", "-lucrt",
-                  "-lvcruntime", "-lmsvcprt", "-luser32", "-lole32", "-luuid"]
+                  "-lvcruntime", "-luser32", "-lole32", "-luuid"]
     else:
         inputs += sources("gpu_metal", "metal_offscreen.m", "metal_shaders_embed.c", "metal_bridge.c")
         inputs += ["pkg/text_engine/lib/libzrowui_harfbuzz.a"]
