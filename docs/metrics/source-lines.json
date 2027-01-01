@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "6,282",
+  "message": "6,339",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -96,6 +96,7 @@
     "examples/counter/headless/drive.blood": 58,
     "examples/counter/headless/drive_tests.blood": 17,
     "examples/counter/logic/count.blood": 17,
+    "examples/counter/macos/main.blood": 57,
     "examples/counter/raktui/main.blood": 8,
     "examples/counter/raktui/model.blood": 14,
     "examples/counter/web/view.blood": 16,
