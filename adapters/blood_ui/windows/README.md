@@ -18,3 +18,11 @@ one temporary native worker and holds no application state.
 This runs an offscreen native window. A successful trace does not establish
 a visible compositor frame, OS-initiated WM_QUIT, dispatch latency or missed
 frames. The existing desktop starter remains the visible presentation.
+
+The second step runs the [onscreen comparison](../../../bench/runtime/README.md#native-frame-comparison)
+on the same runner, without the headless argument. The comparison verifies
+the staged logic and port are byte-identical. A failed open or submission
+fails the job. Blood uses [DXGI Present](https://github.com/anomalyco/blood/blob/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309/pkg/ui/win/d3d12_win.c#L4344)
+on its swap chain. Timings cover the native host call and exclude the
+physical display. Keep the queued completion interleaving test separate
+so joining its producer cannot affect the timing samples.

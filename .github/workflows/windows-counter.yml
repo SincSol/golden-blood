@@ -2,10 +2,10 @@ name: Windows counter dispatch
 on:
   pull_request:
     branches: [main]
-    paths: [adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
+    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
   push:
     branches: [main]
-    paths: [adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
+    paths: [bench/runtime/desktop_pair.py, bench/runtime/test_desktop_pair.py, examples/counter/presentation/**, adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
   workflow_dispatch:
 
 permissions:
@@ -44,3 +44,9 @@ jobs:
           blood build --dev windows_counter.main -o windows-counter
           ./windows-counter --headless-daemon
           echo "One owner dispatch, one queued completion, quit, detach, no second dispatch."
+      - name: Verify native presentation and delivery alongside the ordering test
+        env:
+          GOLDEN_RUNNER: ${{ runner.environment }}
+        run: |
+          python3 -B bench/runtime/test_desktop_pair.py
+          python3 -B bench/runtime/desktop_pair.py upstream
