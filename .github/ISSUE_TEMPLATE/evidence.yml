@@ -1,0 +1,36 @@
+name: Platform or benchmark evidence
+description: Add a measurement, compatibility result or reproducible platform limitation.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        All submissions are public. Keep machine identifiers, private paths and credentials out of the report.
+        Stop and use the [security policy](https://github.com/SincSol/golden-blood/security/policy) for suspected vulnerabilities.
+  - type: input
+    id: scope
+    attributes:
+      label: Related issue and exact revision
+      placeholder: "M0 task, commit and adapter revision"
+    validations:
+      required: true
+  - type: textarea
+    id: target
+    attributes:
+      label: Hardware and toolchain
+      description: Specify OS, architecture, SDK, Blood version, device class and any emulation.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Method and observations
+      description: Give commands, units, sample counts, worker limit, cold or warm state and redacted raw results. Separate observed behavior from assumptions.
+    validations:
+      required: true
+  - type: textarea
+    id: gaps
+    attributes:
+      label: Limitations
+      description: Identify skipped checks, errors and any differences between workloads.
+    validations:
+      required: true
