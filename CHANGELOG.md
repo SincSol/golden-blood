@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Link the unsigned counter archive to BloodViewController and retire old iOS scene actions on backgrounding. ([#29](https://github.com/SincSol/golden-blood/issues/29))
+- Route BloodViewController events through the iOS counter surface and retire old actions on backgrounding. ([#29](https://github.com/SincSol/golden-blood/issues/29))
 - Exercise worker wake, cancellation and detach on both isolated RaktUI roots. ([#45](https://github.com/SincSol/golden-blood/issues/45))
 - Replay the isolated RaktUI WebGL counter through reload and measure browser dispatch. ([#46](https://github.com/SincSol/golden-blood/issues/46))
 - Join bounded native worker bursts, check thread retirement and keep serial requests inline until they overlap. ([#37](https://github.com/SincSol/golden-blood/issues/37))
@@ -20,11 +20,11 @@
 - Scope desktop attachment to the window lifetime and test Linux input after idle. ([#28](https://github.com/SincSol/golden-blood/issues/28))
 - Reserve completion slots, discard stale finishes and join bounded worker batches. ([#37](https://github.com/SincSol/golden-blood/issues/37))
 - Compare paired check, test and development builds with real lifecycle calls at two scales. ([#51](https://github.com/SincSol/golden-blood/issues/51))
-- Reject runtime budget regressions with a per-metric trace reference. ([#52](https://github.com/SincSol/golden-blood/issues/52))
+- Check the dispatch executable path and workload before comparing runtime counters. ([#52](https://github.com/SincSol/golden-blood/issues/52))
 - Cancel hidden browser work and reject late callbacks across replacement. ([#30](https://github.com/SincSol/golden-blood/issues/30))
 - Deliver zrowui worker replies under a revocable lease and reject stale replies after window ID reuse. ([#41](https://github.com/SincSol/golden-blood/issues/41))
 - Reject duplicate zrowui initialization and check WebGL transfers across tab restores. ([#42](https://github.com/SincSol/golden-blood/issues/42))
 - Retire borrowed scene access before iOS restoration. ([#29](https://github.com/SincSol/golden-blood/issues/29))
 - Keep Back with the active NativeActivity generation. ([#31](https://github.com/SincSol/golden-blood/issues/31))
 - Reject stale ZhScene events after replacement. ([#43](https://github.com/SincSol/golden-blood/issues/43))
-- Discard keyboard and back events from a retired HostActivity. ([#44](https://github.com/SincSol/golden-blood/issues/44))
+- Route zrowui screen and back events through the Activity lease and reject retired input. ([#44](https://github.com/SincSol/golden-blood/issues/44))

@@ -1,0 +1,38 @@
+namespace activity_input
+
+/// Supply the token and screen from the event source before crossing a queue.
+pub fn forward(mut owner: golden.host_activity.Host, token: golden.contract.Token,
+               event: zrowui_host.SystemEvent, screen: zrowui_host.Screen) -> Option<golden.host_activity.Answer> {
+    let input: golden.host_activity.Input = match event {
+        .Screen => .Keyboard(screen.keyboard > 0.0f32),
+        .BackBegin => .Predict,
+        .BackCancel => .Cancel,
+        .BackCommit => .Commit,
+        // Progress belongs to the host. Forwarding it must never synthesize a begin.
+        _ => return .None,
+    }
+    .Some(golden.host_activity.handle(mut owner, token, input))
+}
+
+pub fn main() -> u8 {
+    let owner = golden.host_activity.host()
+    let first = golden.host_activity.start(mut owner, 1u64) ?? { return 1 }
+    let screen = zrowui_host.Screen.phone(390.0f32, 800.0f32)
+    screen.keyboard = 238.0f32
+    if !(forward(mut owner, first, .Screen, screen) is .Some(.Changed)) { return 2 }
+    if !(forward(mut owner, first, .BackBegin, screen) is .Some(.Changed)) { return 3 }
+    if !golden.host_activity.destroy(mut owner, first) { return 4 }
+    let next = golden.host_activity.start(mut owner, 1u64) ?? { return 5 }
+    if !(forward(mut owner, first, .BackCommit, screen) is .Some(.Stale)) { return 6 }
+    if !(forward(mut owner, first, .Screen, screen) is .Some(.Stale)) { return 7 }
+    if !(forward(mut owner, next, .Screen, screen) is .Some(.Changed)) { return 8 }
+    screen.keyboard = 0.0f32
+    if !(forward(mut owner, next, .Screen, screen) is .Some(.Changed)) { return 9 }
+    if !(forward(mut owner, next, .BackProgress { edge: 0.5f32 }, screen) is .None) { return 10 }
+    if !(forward(mut owner, next, .BackCancel, screen) is .Some(.Unchanged)) { return 11 }
+    if !(forward(mut owner, next, .BackBegin, screen) is .Some(.Changed)) { return 12 }
+    if !(forward(mut owner, next, .BackCancel, screen) is .Some(.Changed)) { return 13 }
+    if !(forward(mut owner, next, .BackCommit, screen) is .Some(.Exit)) { return 14 }
+    if !(forward(mut owner, next, .BackCommit, screen) is .Some(.Stale)) { return 15 }
+    0
+}

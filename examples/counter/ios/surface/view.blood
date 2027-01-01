@@ -1,0 +1,83 @@
+namespace counter.ios
+
+@derive(Copy)
+enum Action { Increment }
+
+struct Model { owner: u64, epoch: u64 }
+
+impl ui.App<Action> for Model {
+    fn draw(s: Model, mut v: ui.View<Action>) {
+        let n = read_count(s.owner)
+        v.col("counter", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut row =>
+            row.button("increment", "Count $n", .Increment)
+        }
+    }
+
+    fn on(mut s: Model, _action: Action, mut _commands: ui.Cmds<Action>) {
+        let _ = apply_increment(s.owner, s.epoch)
+    }
+}
+
+struct Page {
+    surface: ui.ios.Surface<Action>,
+    model: Model,
+}
+
+@export("gb_view_open")
+pub fn page(owner: u64) -> u64 {
+    if owner == 0u64 { return 0u64 }
+    std.hot.box_new<Page>(Page {
+        surface: ui.ios.Surface.new<Action>(64u64, .Light),
+        model: Model { owner, epoch: 0u64 },
+    })
+}
+
+@export("gb_view_event")
+pub fn deliver(handle: u64, epoch: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64) -> u32 {
+    let .Some(p) = std.hot.try_box_take<Page>(handle) else { return 0u32 }
+    defer { std.hot.box_put<Page>(handle, move p) }
+    if epoch < p.model.epoch { return 0u32 }
+    if epoch != p.model.epoch {
+        ui.ios.cancel(mut p.surface.window)
+        p.surface.window.invalidate()
+        p.model.epoch = epoch
+    }
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+    ui.ios.route(mut p.surface.window, mut p.model, ev)
+    if kind == ui.engine.EV_TICK {
+        provide { ui.WindowHost } { p.surface.frame(p.model, handle) }
+    }
+    p.surface.requests(0u32, false)
+}
+
+@export("gb_view_close")
+pub fn close_page(handle: u64) -> bool {
+    std.hot.try_box_drop<Page>(handle)
+}
+
+test "view messages use the captured epoch and the same counter after a foreground change" {
+    let h = open()
+    let first = resume(h, 1u64)
+    let view = page(h)
+    let _ = deliver(view, first, ui.engine.EV_BLUR, 0u32, 0, 0, 1u64)
+    let .Some(p) = std.hot.try_box_take<Page>(view) else { assert false; return }
+    let commands = ui.Cmds.new<Action>()
+    assert p.model.epoch == first
+    ui.App.on(mut p.model, .Increment, mut commands)
+    assert count(h) == 1u64
+    assert pause(h, first)
+    let second = resume(h, 1u64)
+    ui.App.on(mut p.model, .Increment, mut commands)
+    assert count(h) == 1u64
+    std.hot.box_put<Page>(view, move p)
+    let _ = deliver(view, second, ui.engine.EV_BLUR, 0u32, 0, 0, 2u64)
+    assert deliver(view, first, ui.engine.EV_BLUR, 0u32, 0, 0, 3u64) == 0u32
+    let .Some(next) = std.hot.try_box_take<Page>(view) else { assert false; return }
+    assert next.model.epoch == second
+    ui.App.on(mut next.model, .Increment, mut commands)
+    assert count(h) == 2u64
+    std.hot.box_put<Page>(view, move next)
+    assert close_page(view) && !close_page(view)
+    assert deliver(view, second, ui.engine.EV_BLUR, 0u32, 0, 0, 4u64) == 0u32
+    assert pause(h, second) && release(h)
+}
