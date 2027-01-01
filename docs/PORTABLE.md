@@ -29,3 +29,9 @@ The [logic package](../examples/counter/logic/count.blood) contains only count a
 Give each launch its own `golden.diagnostics()` slot. The adapter classifies a missing host as GB101 or invalid configuration as GB102. Pass that fault to `golden.start`. Invalid leaves the app cold with its original arguments. Take the report once, fix the fault and retry with None. The slot accepts only typed causes. It holds no native message, user path or argument. The JSON output is limited to 256 bytes and contains a code, operation, cause, fix and help reference.
 
 See [the failure and retry example](../examples/portable/probe.blood) and run `blood test pkg/golden/error_tests.blood` to decode both reports.
+
+## Replay adapter observations
+
+Run `blood test adapters/contract/tests` with no window. [The fixture](../adapters/contract/tests/replay.blood) prescribes a controlled trace with two attachments of the same ID. Supply observations from the actual receiver and denote each delivery by its generation. Report StaleDropped against generation one only when that completion was discarded. A successful wake must name generation two. The borrower runs once inside the owner turn. A denied request has no dispatch.
+
+Expect Passed for the complete trace. [Negative controls](../adapters/contract/tests/replay_tests.blood) cover a duplicate owner and provider, stale delivery, extra back action, unauthorized dispatch, incomplete coverage and a late event. The six-target probe exercises the portable verifier. Event order alone cannot validate inset measurements, rendering, native callback registration or real platform support. Keep those receipts separate.

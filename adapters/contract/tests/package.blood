@@ -1,0 +1,5 @@
+Package {
+    name: "golden.conformance"
+    caps: []
+    deps: [Dep { name: "golden.contract", caps: [] }, Dep { name: "golden", caps: [] }]
+}

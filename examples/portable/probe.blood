@@ -24,6 +24,7 @@ pub fn probe() -> i32 {
     if !(golden.take_report(mut log) is .Some(_)) { return 14 }
     if !(golden.take_report(mut log) is .None) { return 15 }
     if !(golden.start(mut retry, mut log, .None) is .Changed) { return 16 }
+    if !(golden.conformance.verify(golden.conformance.fixture()) is .Passed) { return 17 }
     42
 }
 

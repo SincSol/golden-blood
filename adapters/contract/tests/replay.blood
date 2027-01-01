@@ -1,0 +1,94 @@
+namespace golden.conformance
+
+/// Record observations, including the generation that actually received each event.
+@derive(Copy, Eq)
+pub enum Event {
+    Attach, Ready, Borrow, Link, Insets, Keyboard, Appearance,
+    BackBegin, BackCancel, BackCommit, Denied, Dispatch, Provider,
+    Suspend, Resume, Cancel, Detach, StaleDropped, Wake, Shutdown,
+}
+
+@derive(Copy)
+pub struct Observation { generation: u64, event: Event }
+
+@derive(Copy)
+pub enum Verdict { Passed, DuplicateOwner, Stale, OutOfOrder, Unauthorized, Incomplete, InvalidPort }
+
+priv fn scenario() -> Vec<Event> {
+    [.Attach, .Ready, .Borrow, .Link, .Insets, .Keyboard, .Appearance,
+     .BackBegin, .BackCancel, .BackBegin, .BackCommit, .Provider, .Denied,
+     .Suspend, .Resume, .Cancel, .Detach, .Attach, .StaleDropped, .Wake,
+     .Cancel, .Detach, .Shutdown]
+}
+
+/// Fixture for a host with synchronous view support. Real adapters supply observed rows.
+pub fn fixture() -> Vec<Observation> {
+    let rows: Vec<Observation> = []
+    let generation = 0u64
+    for event in scenario() {
+        if event is .Attach { generation += 1u64 }
+        rows.push(Observation { generation: if event is .StaleDropped { 1u64 } else { generation }, event })
+    }
+    rows
+}
+
+/// One prescribed scenario, not an attempt to predict every legal OS event order.
+pub fn verify(rows: [Observation]) -> Verdict {
+    let expected = scenario()
+    let app = golden.launch([])
+    let port = golden.contract.port()
+    let generation = 0u64
+    let active = false
+    let registered = false
+    let i = 0u64
+    let lease: Option<golden.contract.Token> = .None
+    let retired: Option<golden.contract.Token> = .None
+    for row in rows {
+        let event = row.event
+        if event is .Dispatch { return .Unauthorized }
+        if event is .Attach {
+            if active { return .DuplicateOwner }
+            generation += 1u64
+        }
+        if event is .Provider && registered { return .DuplicateOwner }
+        if event is .StaleDropped {
+            if row.generation != 1u64 || generation != 2u64 { return .Stale }
+        } else if row.generation != generation { return .Stale }
+        if i >= expected.len() || event != expected[i] { return .OutOfOrder }
+        i += 1u64
+        match event {
+            .Attach => {
+                if !(golden.contract.attach(mut port, 1u64, 1u32, true) is .Ok) { return .InvalidPort }
+                lease = golden.contract.token(port)
+                active = true
+            },
+            .Ready => if !(golden.advance(mut app, .Start) is .Changed) { return .InvalidPort },
+            .Suspend => if !(golden.advance(mut app, .Suspend) is .Changed) { return .InvalidPort },
+            .Resume => if !(golden.advance(mut app, .Resume) is .Changed) { return .InvalidPort },
+            .Shutdown => if !(golden.advance(mut app, .Close) is .Changed) { return .InvalidPort },
+            .Provider => registered = true,
+            .StaleDropped => {
+                if retired is .Some(old) {
+                    if !(golden.contract.wake(port, old) is .Stale) { return .InvalidPort }
+                } else { return .InvalidPort }
+            },
+            _ => {
+                if lease is .Some(t) {
+                    if event is .Detach {
+                        if !(golden.contract.detach(mut port, t) is .Ok) { return .InvalidPort }
+                        active = false
+                        retired = .Some(t)
+                        lease = .None
+                    } else if event is .Cancel {
+                        if !(golden.contract.cancel(mut port, t) is .Ok) { return .InvalidPort }
+                    } else if event is .Borrow {
+                        let calls = 0u64
+                        let result = golden.contract.with_view(port, t, { _ => calls += 1u64 })
+                        if !(result is .Ok) || calls != 1u64 { return .InvalidPort }
+                    } else if !(golden.contract.wake(port, t) is .Ok) { return .InvalidPort }
+                } else { return .Stale }
+            },
+        }
+    }
+    if i == expected.len() { .Passed } else { .Incomplete }
+}

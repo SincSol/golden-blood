@@ -1,0 +1,33 @@
+namespace golden.conformance
+
+test "replay the complete trace including cancellation and a refused request" {
+    assert verify(fixture()) is .Passed
+    assert verify([]) is .Incomplete
+}
+
+test "reject owner conflicts and retired deliveries" {
+    let rows = fixture()
+    rows[1u64].event = .Attach
+    assert verify(rows) is .DuplicateOwner
+    rows = fixture()
+    rows[12u64].event = .Provider
+    assert verify(rows) is .DuplicateOwner
+    rows = fixture()
+    rows[19u64].generation = 1u64
+    assert verify(rows) is .Stale
+    rows = fixture()
+    rows[18u64].event = .Wake
+    assert verify(rows) is .Stale
+}
+
+test "reject a second back response, a dispatch after refusal and late input" {
+    let rows = fixture()
+    rows[9u64].event = .BackCommit
+    assert verify(rows) is .OutOfOrder
+    rows = fixture()
+    rows[13u64].event = .Dispatch
+    assert verify(rows) is .Unauthorized
+    rows = fixture()
+    rows.push(Observation { generation: 2u64, event: .Wake })
+    assert verify(rows) is .OutOfOrder
+}
