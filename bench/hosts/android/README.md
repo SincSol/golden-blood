@@ -31,3 +31,28 @@ One test executed and passed locally. The [C harness](https://github.com/anomaly
 UNVERIFIED on a device for both shells. For each installed sample start a fresh process, queue an app result, recreate the Activity without killing the process, then deliver the old result. Record process, Activity generation and event sequence numbers only. Require one app bootstrap per process, one attached surface per live generation, no callback delivery to the retired Activity and no app restart on a new intent. Repeat once with the keyboard closed and once open. Cancel a predictive gesture before committing a second gesture. Count zero commits for cancellation and exactly one terminal response for the completed request. Record system fallback separately from an app commit.
 
 Ask upstream about a generation-tagged attach and detach callback for results posted to Host.MAIN. Keep this issue open until both shells pass a runtime trace.
+
+## Check the recreation trace
+
+Use [trace.py](trace.py) for a single controlled two-Activity scenario. Record one file per host and keyboard state. Use synthetic numeric identifiers instead of real PIDs, URLs, addresses, device IDs or payloads. Each line has four space-delimited fields in this order — process token, action, Activity generation, event ID. Use zero only for process-wide generation and absent event IDs. Keep event IDs unique within the process and carry a request's original ID through completion.
+
+```text
+1 boot 0 0
+1 attach 1 0
+1 queue 1 1
+1 detach 1 0
+1 attach 2 0
+1 drop 1 1
+1 intent 2 2
+1 queue 2 3
+1 result 2 3
+1 back 2 4
+1 cancel 2 4
+1 back 2 5
+1 commit 2 5
+1 detach 2 0
+```
+
+Use `boot` at app logic startup and `attach` at surface installation. Mark `detach` when callback ownership retires. The old request must reach the discard site after replacement. Log `drop` with its original generation. A `result` is delivery to app logic. Log `intent` once for a new intent. At each back request record `back`, then exactly one of `cancel`, `commit` or `fallback`. The last represents handing control back to the system.
+
+Run `python3 -B bench/hosts/android/trace.py --trace FILE` on a complete trace. GB722 locates invalid transitions without echoing the row. GB723 means evidence is incomplete. The example above is synthetic. Running without a file exercises two passing outcomes and twelve negative controls. These controls cannot detect an event the observer omitted. Device traces and observation of both real hosts remain required for [#13](https://github.com/SincSol/golden-blood/issues/13).
