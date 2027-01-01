@@ -2,10 +2,10 @@ name: iOS host ownership
 on:
   pull_request:
     branches: [main]
-    paths: [bench/hosts/ios/**, .github/workflows/ios-host.yml]
+    paths: [bench/hosts/ios/**, examples/counter/ios/**, examples/counter/logic/**, adapters/blood_ui/ios/**, adapters/contract/lifetime/**, adapters/contract/port.blood, .github/workflows/ios-host.yml]
   push:
     branches: [main]
-    paths: [bench/hosts/ios/**, .github/workflows/ios-host.yml]
+    paths: [bench/hosts/ios/**, examples/counter/ios/**, examples/counter/logic/**, adapters/blood_ui/ios/**, adapters/contract/lifetime/**, adapters/contract/port.blood, .github/workflows/ios-host.yml]
   workflow_dispatch:
 
 permissions:
@@ -44,6 +44,8 @@ jobs:
           repository: StringNick/zrowui
           ref: 82a923a3f997e45214d17cb4e84adb0e420b96d8
           path: zrowui
+      - name: Install the pinned Blood compiler
+        run: python3 tools/ci/blood.py
       - name: Inspect app and scene delegates
         env:
           DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -51,3 +53,4 @@ jobs:
           python3 -B bench/hosts/ios/check.py blood-src zrowui
           python3 -B bench/hosts/ios/trace.py --self-test
           python3 -B bench/hosts/ios/unsigned.py blood-src zrowui
+          python3 -B bench/hosts/ios/counter.py blood-src
