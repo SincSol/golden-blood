@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "6,826",
+  "message": "6,844",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -70,7 +70,7 @@
     "bench/hosts/ios/trace.py": 132,
     "bench/hosts/ios/unsigned.py": 58,
     "bench/hosts/linux.py": 125,
-    "bench/hosts/test_compatibility.py": 31,
+    "bench/hosts/test_compatibility.py": 49,
     "bench/hosts/zrowui/headless.py": 53,
     "bench/hosts/zrowui/run.py": 75,
     "bench/hosts/zrowui/windows_guids.c": 5,
