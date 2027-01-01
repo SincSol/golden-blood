@@ -22,3 +22,4 @@
 - Retire borrowed scene access before iOS restoration. ([#29](https://github.com/SincSol/golden-blood/issues/29))
 - Keep Back with the active NativeActivity generation. ([#31](https://github.com/SincSol/golden-blood/issues/31))
 - Reject stale ZhScene events after replacement. ([#43](https://github.com/SincSol/golden-blood/issues/43))
+- Discard keyboard and back events from a retired HostActivity. ([#44](https://github.com/SincSol/golden-blood/issues/44))

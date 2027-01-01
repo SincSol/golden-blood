@@ -1,0 +1,72 @@
+namespace golden.host_activity
+
+/// The JNI owner supplies the token captured at registration, never the current one.
+@derive(Copy)
+pub enum Input { Keyboard(bool), Predict, Cancel, Commit }
+
+@derive(Copy)
+pub enum Answer { Stale, Unchanged, Changed, Exit }
+
+pub struct Host {
+    priv session: golden.lifetime.Session,
+    priv keyboard: bool,
+    priv gesture: bool,
+}
+
+pub fn host() -> Host {
+    Host { session: golden.lifetime.session(), keyboard: false, gesture: false }
+}
+
+pub fn start(mut h: Host, id: u64) -> Option<golden.contract.Token> {
+    golden.lifetime.connect(mut h.session, id)
+}
+
+pub fn destroy(mut h: Host, token: golden.contract.Token) -> bool {
+    if !golden.lifetime.disconnect(mut h.session, token) { return false }
+    h.keyboard = false
+    h.gesture = false
+    true
+}
+
+pub fn handle(mut h: Host, token: golden.contract.Token, event: Input) -> Answer {
+    if !golden.lifetime.active(h.session, token) { return .Stale }
+    match event {
+        .Keyboard(shown) => {
+            if h.keyboard == shown { return .Unchanged }
+            h.keyboard = shown
+        },
+        .Predict => {
+            if h.gesture { return .Unchanged }
+            h.gesture = true
+        },
+        .Cancel => {
+            if !h.gesture { return .Unchanged }
+            h.gesture = false
+        },
+        .Commit => {
+            if !golden.lifetime.close(mut h.session, token) { return .Stale }
+            h.keyboard = false
+            h.gesture = false
+            return .Exit
+        },
+    }
+    .Changed
+}
+
+pub fn replay() -> bool {
+    let h = host()
+    let old = start(mut h, 1u64) ?? { return false }
+    if !(handle(mut h, old, .Keyboard(true)) is .Changed) { return false }
+    if !(handle(mut h, old, .Predict) is .Changed) || !destroy(mut h, old) { return false }
+    let current = start(mut h, 2u64) ?? { return false }
+    if destroy(mut h, old) || !(handle(mut h, old, .Commit) is .Stale) { return false }
+    if !(handle(mut h, old, .Keyboard(true)) is .Stale) || h.keyboard { return false }
+    if !(handle(mut h, current, .Keyboard(true)) is .Changed) { return false }
+    if !(handle(mut h, current, .Keyboard(true)) is .Unchanged) { return false }
+    if !(handle(mut h, current, .Predict) is .Changed) { return false }
+    if !(handle(mut h, current, .Cancel) is .Changed) { return false }
+    if !(handle(mut h, current, .Commit) is .Exit) { return false }
+    handle(mut h, current, .Commit) is .Stale && handle(mut h, current, .Keyboard(true)) is .Stale
+}
+
+test "only the active host receives keyboard and final back" { assert replay() }

@@ -43,6 +43,7 @@ pub fn probe() -> i32 {
     if !golden.ios_counter.replay() { return 28 }
     if !golden.native_activity.replay() { return 29 }
     if !golden.zh_scene.replay() { return 30 }
+    if !golden.host_activity.replay() { return 31 }
     42
 }
 
