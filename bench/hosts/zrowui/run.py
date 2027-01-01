@@ -10,6 +10,17 @@ PIN = "82a923a3f997e45214d17cb4e84adb0e420b96d8"
 PROBES = Path(__file__).resolve().parents[3] / "examples/probes/zrowui"
 
 
+def sdk_block(log):
+    if (sys.platform == "darwin" and "NSViewCornerConfiguration" in log
+            and "window_view.inc:110" in log and "window.m: clang exited 1" in log):
+        return "macOS SDK lacks the corner configuration declarations"
+    if (sys.platform == "win32" and "win_dwrite.c: clang exited 1" in log
+            and "dwrite.h:" in log and "IDWriteFontFileLoader : public IUnknown" in log
+            and "undeclared identifier 'static_cast'" in log):
+        return "the installed Windows SDK exposes C++ DirectWrite declarations to the C shim"
+    return None
+
+
 def run(source):
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip() != PIN:
         raise SystemExit("Expected zrowui v0.4.1 at " + PIN)
@@ -37,11 +48,21 @@ def run(source):
             cmd = ["blood", "build", "--dev", "--frozen", name + ".main", "-o", output]
             build = subprocess.run(cmd, cwd=root, text=True, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT)
-            if build.returncode and sys.platform == "darwin" and name == "zloop_probe" and (
-                "NSViewCornerConfiguration" in build.stdout and "window_view.inc:110" in build.stdout
-            ):
-                print(build.stdout)
-                print("::warning::UNVERIFIED zrowui WindowSet requires newer macOS SDK declarations")
+            reason = sdk_block(build.stdout)
+            if build.returncode and name == "zloop_probe" and reason:
+                print(build.stdout, flush=True)
+                # Retain a compiler check independent of the host SDK. This emits
+                # the complete program but cannot execute WindowSet on this SDK.
+                ir = Path(work) / "probe-ir"
+                subprocess.run(["blood", "build", "--dev", "--frozen", "--emit", "ir",
+                                name + ".main", "-o", ir], cwd=root, check=True)
+                if not any(ir.rglob("*.ll")):
+                    raise SystemExit("Missing LLVM IR")
+                message = f"UNVERIFIED native WindowSet - {reason}. Only lane execution and IR passed."
+                print("::warning::" + message)
+                if "GITHUB_STEP_SUMMARY" in os.environ:
+                    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as summary:
+                        print(message, file=summary)
                 return
             if build.returncode:
                 print(build.stdout)
