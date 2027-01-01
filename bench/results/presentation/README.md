@@ -1,0 +1,88 @@
+# M1 counter measurements
+
+Blood 0.0.30, development settings, no plugins. The runs use the same
+counter logic in both lanes. Run `python3 -B bench/results/presentation/verify.py`
+to recompute the summaries from the stored samples. The verifier requires
+the original Windows failure to remain detectable. Negative differences in
+a single run do not establish a speed advantage.
+
+## Startup and dispatch
+
+Each job warms both lanes once, then records 20 alternating pairs with
+12 counter changes per launch. First frame is the difference between
+nearest-rank p95 values. Limits are +20 ms, 10 µs per call and zero
+additional missed intervals. See the [native](../../runtime/#native-frame-comparison)
+and [browser](../../../adapters/blood_ui/web/#browser-timing-check) protocols.
+
+Target | First bare ms | First attached ms | Change ms | Dispatch µs | Late bare / attached | Verdict
+---|---:|---:|---:|---:|---:|---
+[Chrome](chrome.json) | 56 | 52 | −4 | 3.010 | 0 / 0 | Pass
+[Linux](linux.json) | 151.299 | 151.007 | −0.292 | 5.321 | 0 / 0 | Pass
+[Windows initial](windows-initial.json) | 137.286 | 140.381 | +3.094 | 9.800 | 39 / 44 | Fail
+[Windows repeat](windows.json) | 115.982 | 118.831 | +2.849 | 5.600 | 117 / 111 | Pass
+
+[Chrome 158.0.8127.88](https://github.com/SincSol/golden-blood/actions/runs/53192659936/job/164721377400)
+uses first contentful paint, animation intervals and p95 of 20 means over
+10,000 completion deliveries. The [Ubuntu Xvfb job](https://github.com/SincSol/golden-blood/actions/runs/53192982403/job/164722403697)
+and [Windows Server 2025 job](https://github.com/SincSol/golden-blood/actions/runs/53193385381/job/164723692745)
+measure host acknowledgement and p95 of 240 individual dispatches through
+the queue. Native late frames exceed 16,666,667 ns. These timings end at the host API.
+Physical scanout is outside this test. The Windows job exceeded the limit by
+five frames. Neither CPU attribution nor a specific cause follows from
+these totals.
+
+The [Windows repeat](https://github.com/SincSol/golden-blood/actions/runs/53194007928/job/164725681799)
+reserved the first wave of queue slots at construction. Median cost of
+the first dispatch in each launch went from 9.65 to 4.75 µs. The same
+budget check passed. Both lanes missed many more deadlines than in the
+first job. The runner variance prevents attributing the difference in late
+frames to the storage change. Repeat on a dedicated host before claiming
+stable frame pacing.
+
+## Other budgets
+
+The [headless loop](../macos-arm64/lifecycle/) added 1.089 ms at paired
+p95 for small checks. Development rebuilds initially exceeded the 10%
+limit at +12.715%. The [repeat](../macos-arm64/lifecycle/repeat/) recorded
++8.836%. Both samples remain available.
+
+The [Linux burst](https://github.com/SincSol/golden-blood/actions/runs/53193550815/job/164724218572)
+returned to one thread per process after 128 calculations. Bare and attached
+settled at 2,121,728 and 2,068,480 bytes RSS. Stripped development sizes were
+328,624 and 340,272 bytes. CPU ticks and context switches did not increase
+during 5.000 seconds. This isolates [worker costs](../../runtime/#worker-retirement).
+It cannot certify full-app idle or a release artifact.
+
+On [Windows](https://github.com/SincSol/golden-blood/actions/runs/53194279589/job/164726530663)
+both processes had four threads before and after the burst. No new thread
+identity survived the join. During the 5.001 second observation, process
+CPU time did not change. Final working sets were 4,149,248 bytes bare and
+4,141,056 bytes attached.
+
+## Worker baseline
+
+On an Apple M4 Pro, macOS 26.6.2, the initial
+[PoolTasks control](https://github.com/SincSol/golden-blood/tree/2e2b932/bench/runtime)
+kept six threads per process at 600 seconds, up from one at launch.
+The host and attached processes each showed zero additional context switches
+and zero CPU counter change. This still fails the thread retirement requirement.
+Compare the [joined worker revision](https://github.com/SincSol/golden-blood/tree/03e608b/bench/runtime)
+separately. Each version pairs like work on the same scheduler in both lanes.
+
+[Original counters](scheduler.jsonl) and [joined counters](joined.jsonl)
+are the first three JSON lines of each 28,800 second run. Run
+`python3 -B bench/runtime/workers.py --seconds 28800` at the linked
+revisions. At the 600-second checkpoint both joined probes had only
+their original thread. Neither gained CPU ticks, context switches or
+RSS after settling. The attached probe added 65,536 settled bytes and
+16,560 stripped development bytes. This revision predates the Windows
+queue reservation change. The 600-second checkpoint cannot establish
+eight-hour behavior or distinguish individual wake sources.
+
+## Missing evidence
+
+The local macOS menu probe failed before the window opened. iOS and Android
+have unsigned build results only. Live scenes and Activity rotation remain
+UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
+and size comparisons per target before closing #38. Keep mobile signing
+outside this benchmark.
