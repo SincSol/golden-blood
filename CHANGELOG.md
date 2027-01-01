@@ -17,3 +17,4 @@
 - Reserve completion slots, discard stale finishes and join bounded worker batches. ([#37](https://github.com/SincSol/golden-blood/issues/37))
 - Compare paired check, test and development builds with real lifecycle calls at two scales. ([#51](https://github.com/SincSol/golden-blood/issues/51))
 - Reject runtime budget regressions with a per-metric trace reference. ([#52](https://github.com/SincSol/golden-blood/issues/52))
+- Cancel hidden browser work and reject late callbacks across replacement. ([#30](https://github.com/SincSol/golden-blood/issues/30))

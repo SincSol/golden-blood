@@ -110,3 +110,7 @@ Run [the paired gate](../bench/loop/#m2-paired-lifecycle-gate) in a new director
 ## Runtime budget checks
 
 Run the [runtime regression controls](../bench/runtime/) before submitting a trace. Missing evidence blocks certification.
+
+## Browser counter
+
+The [ui.web adapter](../adapters/blood_ui/web/) binds the Blood surface to page lifetime. Dispose it before replacing the page.
