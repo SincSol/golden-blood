@@ -1,0 +1,9 @@
+namespace target_probe
+
+/// Exercise one capability-free entry across Wasm and mobile library outputs.
+@export("golden_probe")
+pub fn answer() -> i32 { 42 }
+
+test "target probe returns the contract value" {
+    assert answer() == 42
+}
