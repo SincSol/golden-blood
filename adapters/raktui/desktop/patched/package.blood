@@ -1,0 +1,9 @@
+Package {
+    name: "rk_counter"
+    caps: [.Fs]
+    deps: [
+        Dep { name: "counter.logic" }
+        Dep { name: "raktui", caps: [.Fs] }
+        Dep { name: "ui", allow_ffi: true }
+    ]
+}
