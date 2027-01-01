@@ -52,8 +52,22 @@ priv fn reconcile(mut set: zrowui_ui.WindowSet<Model, u32, u32>) needs { zrowui_
         { mut _device, mut _window, _ => .None })
 }
 
-priv fn trace(signal: std.sync.Shared<std.sync.Atomic<u64>>) -> u8 needs {
-    zrowui_ui.Headless, std.sys.Fs
+// Test-only producer. The only transferred object is the worker endpoint.
+priv fn reply(move worker: zrowui_lane.LaneWorker<u32, u32>) -> u64 {
+    defer worker.close()
+    let signal = std.sync.Shared.new(std.sync.Atomic.new(0u64))
+    defer std.sync.Shared.release_atomic(move signal)
+    provide { Notify(signal) } {
+        for _i in 0..2 {
+            if worker.next_quiet() != .Some(1u32) { return 0u64 }
+            worker.answer(1u32)
+        }
+    }
+    signal.with(|v: std.sync.Atomic<u64>| v.load(.Acquire))
+}
+
+priv fn trace() -> u8 needs {
+    zrowui_ui.Headless, std.sys.Fs, std.sys.Threads
 } {
     let desk = zrowui_host.Desk.new(zrowui_host.Screen.of_size(320.0f32, 200.0f32))
     let p = zrowui_ui.WindowSet.new<Model, u32, u32>(Model { count: counter.logic.initial() }, move desk)
@@ -69,36 +83,41 @@ priv fn trace(signal: std.sync.Shared<std.sync.Atomic<u64>>) -> u8 needs {
     p.press_close(1u32)
     reconcile(mut p)
     if !p.index_of(1u32).is_some() { return 34 }
-    provide { Notify(signal) } {
-        let lane: zrowui_lane.Lane<u32, u32> = zrowui_lane.Lane.new()
-        defer lane.close()
-        let desk = lane.desk()
-        defer desk.close()
-        let .Some(worker) = zrowui_lane.LaneWorker.at(lane.port) else { return 35 }
-        defer worker.close()
-        if !desk.send(1u32) || worker.next_quiet() != .Some(1u32) { return 36 }
-        worker.answer(1u32)
-        for result in desk.poll() { p.take(.None, result, zrowui_ui.UiEvent.empty()) }
-        reconcile(mut p)
-        if counter.logic.value(p.states[0].count) != 1u64 || p.open[0].title != "Count 1" { return 37 }
-        if !desk.send(1u32) || worker.next_quiet() != .Some(1u32) { return 38 }
-        worker.answer(1u32)
-        p.press_close(1u32)
-        reconcile(mut p)
-        lane.stop()
-        for result in desk.poll() {
-            if p.leaving != .Yes { p.take(.None, result, zrowui_ui.UiEvent.empty()) }
-        }
-        if p.leaving != .Yes || desk.send(1u32) || counter.logic.value(p.states[0].count) != 1u64 { return 39 }
+    let owner = golden.contract.port()
+    if !(golden.contract.attach(mut owner, 1u64, 1u32, false) is .Ok) { return 41 }
+    let .Some(lease) = golden.contract.token(owner) else { return 42 }
+    let lane: zrowui_lane.Lane<u32, u32> = zrowui_lane.Lane.new()
+    defer lane.close()
+    let desk = lane.desk()
+    defer desk.close()
+    if !desk.send(1u32) || !desk.send(1u32) { return 36 }
+    let .Some(worker) = zrowui_lane.LaneWorker.at(lane.port) else { return 35 }
+    let thread = match std.sys.Thread.spawn(move worker, reply) {
+        .Ok(t) => t
+        .Err(error) => { error.arg.close(); return 43 }
     }
-    if signal.with(|v: std.sync.Atomic<u64>| v.load(.Acquire)) != 2u64 { return 40 }
+    if std.sys.Thread.join(move thread) != 2u64 { return 40 }
+    // Both replies belong to the same generation. Drain only the first before close.
+    let first = desk.poll_up_to(1u64)
+    if first.len() != 1u64 || !(golden.contract.wake(owner, lease) is .Ok) { return 44 }
+    p.take(.None, first[0], zrowui_ui.UiEvent.empty())
+    reconcile(mut p)
+    if counter.logic.value(p.states[0].count) != 1u64 || p.open[0].title != "Count 1" { return 37 }
+    p.press_close(1u32)
+    reconcile(mut p)
+    if p.leaving != .Yes || !(golden.contract.detach(mut owner, lease) is .Ok) { return 38 }
+    lane.stop()
+    if !(golden.contract.attach(mut owner, 1u64, 1u32, false) is .Ok) { return 45 }
+    let .Some(next) = golden.contract.token(owner) else { return 46 }
+    let late = desk.poll_up_to(1u64)
+    if late != [1u32] || !(golden.contract.wake(owner, lease) is .Stale) { return 47 }
+    if !(golden.contract.detach(mut owner, next) is .Ok) { return 48 }
+    if desk.send(1u32) || !desk.poll().is_empty() || counter.logic.value(p.states[0].count) != 1u64 { return 39 }
     0
 }
 
 pub fn main() -> u8 needs { std.sys.Fs } {
-    provide { zrowui_ui.Headless } {
-        let observed = std.sync.Shared.new(std.sync.Atomic.new(0u64))
-        defer std.sync.Shared.release_atomic(move observed)
-        trace(observed)
+    provide { zrowui_ui.Headless, std.sys.Threads.Live } {
+        trace()
     }
 }

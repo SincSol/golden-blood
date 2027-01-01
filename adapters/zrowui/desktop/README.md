@@ -7,14 +7,21 @@ counter.logic. No first-party ui package is present.
 
 The headless driver runs WindowSet.turn, creating AppSession objects and
 suppressing GPU draws. It shows and removes a second window. The first
-close is vetoed. A LaneWorker reply causes one owner update and the title
-becomes Count 1. Queue another reply, accept close, stop the lane and refuse
-delivery. Require two wake signals and a final count of one. The separate
-lane fixture checks a real producer. The counter trace deliberately steps
-the worker endpoint synchronously to force delivery order.
+close is vetoed. The test submits exactly two requests. A joinable Blood
+thread owns the LaneWorker endpoint, answers both requests and reports
+the number of wake calls. Only this isolated test waits for the producer.
+No worker borrows the model, scene or lease.
 
-Codes 31–34 identify open, hide and veto failures. 35–38 cover lane setup,
-delivery and the displayed title, 39–40 teardown and wake count.
+The owner drains one reply under a live lease. The title becomes Count 1.
+Accept close and retire the lease before draining the second reply.
+Reattach the same ID, require Stale for the queued reply, reject further
+sends and check for two wake signals with a final count of one. This
+tests an actual producer with controlled delivery order. The wake counter
+does not exercise an OS event loop.
+
+Codes 31–34 identify open, hide and veto failures. Codes 35–40 cover
+lane setup, delivery, close and wake count. Codes 41–48 identify port
+binding, thread start, delivery, reuse or stale-lease failures.
 
 On the local M4 Pro the full partner build requires SDK declarations for
 NSViewCornerConfiguration that are unavailable here. The reduced link
