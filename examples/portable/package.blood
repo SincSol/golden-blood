@@ -1,6 +1,6 @@
 Package {
     name: "portable"
     caps: []
-    deps: [Dep { name: "golden", caps: [] }, Dep { name: "golden.contract", caps: [] }, Dep { name: "counter.headless", caps: [] }, Dep { name: "golden.conformance", caps: [] }, Dep { name: "golden.providers", caps: [] }, Dep { name: "golden.recipe", caps: [] }, Dep { name: "golden.work", caps: [] }, Dep { name: "golden.ios_counter", caps: [] }, Dep { name: "golden.native_activity", caps: [] }]
+    deps: [Dep { name: "golden", caps: [] }, Dep { name: "golden.contract", caps: [] }, Dep { name: "counter.headless", caps: [] }, Dep { name: "golden.conformance", caps: [] }, Dep { name: "golden.providers", caps: [] }, Dep { name: "golden.recipe", caps: [] }, Dep { name: "golden.work", caps: [] }, Dep { name: "golden.ios_counter", caps: [] }, Dep { name: "golden.native_activity", caps: [] }, Dep { name: "golden.zh_scene", caps: [] }]
     ffi: Ffi { symbols: ["golden_probe"] }
 }

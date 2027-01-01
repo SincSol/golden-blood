@@ -1,0 +1,5 @@
+Package {
+    name: "golden.zh_scene"
+    caps: []
+    deps: [Dep { name: "golden.lifetime", caps: [] }, Dep { name: "golden.contract", caps: [] }, Dep { name: "counter.logic", caps: [] }]
+}

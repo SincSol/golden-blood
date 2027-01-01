@@ -126,3 +126,7 @@ See the [owner replay](../adapters/blood_ui/ios/). A passing transition trace co
 ## Keep Back with the active NativeActivity generation
 
 See the [owner replay](../adapters/blood_ui/android/). A passing transition trace covers the adapter logic only.
+
+## Reject stale ZhScene events after replacement
+
+See the [owner replay](../adapters/zrowui/ios/). A passing transition trace covers the adapter logic only.
