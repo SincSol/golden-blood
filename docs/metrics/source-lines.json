@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "source lines",
-  "message": "3,570",
+  "message": "3,637",
   "color": "f0bc42",
   "labelColor": "272115",
   "style": "flat-square",
@@ -23,7 +23,9 @@
     "bench/hosts/android/unsigned.py": 119,
     "bench/hosts/build.py": 56,
     "bench/hosts/ios/check.py": 62,
+    "bench/hosts/ios/link_fixture.c": 9,
     "bench/hosts/ios/trace.py": 132,
+    "bench/hosts/ios/unsigned.py": 58,
     "bench/hosts/linux.py": 125,
     "bench/hosts/zrowui/headless.py": 53,
     "bench/hosts/zrowui/run.py": 69,
