@@ -1,0 +1,74 @@
+namespace golden_cli
+
+pub struct Selection { ui: str, target: str, plugin: bool, dev: bool, valid: bool }
+
+pub fn parse_selection(args: [str]) -> Selection {
+    let result = Selection { ui: "", target: "", plugin: false, dev: false, valid: false }
+    if args.len() == 0u64 { return result }
+    let creating = args[0u64] == "new"
+    if creating && (args.len() < 2u64 || args[1u64] == "" || args[1u64].starts_with("-")) { return result }
+    let i = if creating { 2u64 } else { 1u64 }
+    let json = false
+    while i < args.len() {
+        let key = args[i].clone()
+        i += 1u64
+        if key == "--json" && !json { json = true; continue }
+        if key == "--dev" && !result.dev && args[0u64] == "build" { result.dev = true; continue }
+        if i >= args.len() || args[i] == "" || args[i].starts_with("-") { return result }
+        if key == "--target" && result.target == "" { result.target = args[i].clone() }
+        else if key == "--ui" && result.ui == "" { result.ui = args[i].clone() }
+        else if key == "--plugin" { result.plugin = true }
+        else { return result }
+        i += 1u64
+    }
+    if creating && (result.ui == "" || result.target == "") { return result }
+    if result.ui == "" { result.ui = "blood-ui" }
+    if result.target == "" { result.target = host_name() }
+    result.valid = true
+    result
+}
+
+/// Exact intersection for the only locked M1 recipe. No plugin has a certified target yet.
+pub fn resolve(request: Selection, creating: bool) -> Report {
+    if !request.valid { return usage() }
+    let desktop = request.target == "macos" || request.target == "linux" || request.target == "windows"
+    if !desktop || request.ui != "blood-ui" || request.plugin {
+        return report("GB202", "No matching starter recipe.",
+            "Choose blood-ui with Blood 0.0.30 on macos, linux or windows and omit plugins.", 2u8)
+    }
+    if !creating && request.target != host_name() {
+        return report("GB206", "Cross-host SDK unavailable.", "Run on the selected desktop host.", 2u8)
+    }
+    report("GB000", "Selected desktop starter.", "Check the local SDK with golden doctor.", 0u8)
+}
+
+pub fn starter_config(ui: str, target: str) -> str {
+    "schema = 1\nid = \"org.example.counter\"\nui = \"$ui\"\ntargets = [\"$target\"]\n"
+}
+
+pub fn preflight(selected: Selection) -> Report needs { std.sys.Fs, std.sys.Process, std.sys.Env }
+    fails { std.sys.IoError, std.Malformed } {
+    let verdict = resolve(selected, false)
+    if verdict.status != 0u8 { return verdict }
+    if std.sys.Fs.read_text("golden.toml")? != starter_config(selected.ui, selected.target) {
+        return report("GB207", "Starter selection differs from its manifest.", "Use the original generated host and target.", 2u8)
+    }
+    diagnose(inventory())
+}
+
+pub fn build_selected(args: [str]) -> Report needs { std.sys.Fs, std.sys.Process, std.sys.Env }
+    fails { std.sys.IoError, std.Malformed } {
+    let selected = parse_selection(args)
+    let verdict = preflight(selected)?
+    if verdict.status != 0u8 { return verdict }
+    if !selected.dev { return report("GB208", "Release build unavailable.", "Use golden build --dev.", 2u8) }
+    let cmd = std.sys.command("blood")
+    for arg in ["build", "--dev", "--frozen", "counter.desktop.main"] { std.sys.arg(mut cmd, arg.clone()) }
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    let result = std.sys.Process.run_status(cmd)?
+    if result.status is .Code { code: 0u8 } {
+        return report("GB000", "Built the desktop starter.", "Use the development artifact.", 0u8)
+    }
+    report("GB209", "Development build failed.", "Run blood build --dev --frozen counter.desktop.main for diagnostics.", 1u8)
+}

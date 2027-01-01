@@ -39,6 +39,7 @@ def main():
                        cwd=ROOT, check=True)
         subprocess.run([sys.executable, "-B", ROOT / "apps/golden-cli/new/test_new.py", cli], check=True)
         subprocess.run([sys.executable, "-B", ROOT / "apps/golden-cli/check/test_check.py", cli], check=True)
+        subprocess.run([sys.executable, "-B", ROOT / "apps/golden-cli/targets/test_resolver.py", cli], check=True)
         if (ROOT / "package.lock").read_bytes() != lock:
             raise SystemExit("Frozen checks changed package.lock")
 

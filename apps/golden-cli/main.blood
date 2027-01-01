@@ -14,6 +14,7 @@ pub fn usage() -> Report {
 
 pub fn execute(args: [str]) -> Report needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
     if args.len() == 0u64 { return usage() }
+    if args[0u64] == "build" { return build_selected(args)? }
     if args[0u64] == "doctor" { return doctor(args) }
     if args[0u64] == "check" { return check_changes(args)? }
     if args[0u64] == "new" { return create(args)? }
