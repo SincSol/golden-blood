@@ -1,0 +1,56 @@
+namespace scene_input
+
+priv fn edge(n: f32, span: f32) -> Option<u32> {
+    if !(n >= 0.0f32 && n <= span && n < 4294967296.0f32) { return .None }
+    .Some(n.ceil().to_u32())
+}
+
+/// The owner assigns the same serial on retry. Notice text stays in the host.
+pub fn forward(mut router: golden.zh_scene.Router, token: golden.contract.Token,
+               event: zrowui_host.SystemEvent, screen: zrowui_host.Screen, serial: u64) -> Option<golden.zh_scene.Route> {
+    match event {
+        .Notice { .. } => .Some(golden.zh_scene.accept(mut router, token, .Notification(serial))),
+        .Screen => {
+            let s = screen.safe
+            let top = edge(s.top, screen.height) ?? { return .Some(.Invalid) }
+            let bottom = edge(s.bottom, screen.height) ?? { return .Some(.Invalid) }
+            let left = edge(s.left, screen.width) ?? { return .Some(.Invalid) }
+            let right = edge(s.right, screen.width) ?? { return .Some(.Invalid) }
+            if top.to_f32() + bottom.to_f32() > screen.height ||
+               left.to_f32() + right.to_f32() > screen.width { return .Some(.Invalid) }
+            let area = golden.zh_scene.Insets { top, right, bottom, left }
+            .Some(golden.zh_scene.accept(mut router, token, .SafeArea(area)))
+        },
+        _ => .None,
+    }
+}
+
+pub fn main() -> u8 {
+    let router = golden.zh_scene.router()
+    let old = golden.zh_scene.attach(mut router, 1u64) ?? { return 1 }
+    let screen = zrowui_host.Screen.phone(390.0f32, 800.0f32)
+    screen.safe.top = 22.5f32
+    if !(forward(mut router, old, .Screen, screen, 0u64) is .Some(.Applied)) { return 2 }
+    let area = golden.zh_scene.insets(router) ?? { return 3 }
+    if area.top != 23u32 { return 4 }
+    let notice = zrowui_host.SystemEvent.Notice { id: "example", action: "", text: "", place: "" }
+    if !(forward(mut router, old, notice, screen, 1u64) is .Some(.Applied)) { return 5 }
+    if !golden.zh_scene.detach(mut router, old) || golden.zh_scene.insets(router).is_some() { return 6 }
+    let next = golden.zh_scene.attach(mut router, 1u64) ?? { return 7 }
+    if !(golden.zh_scene.accept(mut router, old, .Result) is .Stale) { return 8 }
+    if !(forward(mut router, old, notice, screen, 2u64) is .Some(.Stale)) { return 9 }
+    if !(forward(mut router, next, notice, screen, 1u64) is .Some(.Duplicate)) { return 10 }
+    if !(forward(mut router, next, notice, screen, 2u64) is .Some(.Applied)) { return 11 }
+    screen.safe.top = -1.0f32
+    if !(forward(mut router, next, .Screen, screen, 0u64) is .Some(.Invalid)) { return 12 }
+    if golden.zh_scene.insets(router).is_some() { return 13 }
+    screen.safe.top = 799.5f32
+    screen.safe.bottom = 0.5f32
+    if !(forward(mut router, next, .Screen, screen, 0u64) is .Some(.Invalid)) { return 18 }
+    screen.safe.top = 12.0f32
+    if !(forward(mut router, next, .Screen, screen, 0u64) is .Some(.Applied)) { return 14 }
+    if !(forward(mut router, old, .Screen, screen, 0u64) is .Some(.Stale)) { return 15 }
+    if !(golden.zh_scene.accept(mut router, next, .Result) is .Applied) { return 16 }
+    if golden.zh_scene.count(router) != 1u64 || !golden.zh_scene.detach(mut router, next) { return 17 }
+    0
+}
