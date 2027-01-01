@@ -1,0 +1,104 @@
+namespace zloop_probe
+
+priv struct Model {
+    count: counter.logic.Counter
+    companion: bool = false
+    visible: bool = true
+    veto: bool = true
+}
+
+impl zrowui_ui.Windows<u32, u32> for Model {
+    fn windows(s: Model) -> Vec<zrowui_ui.Window<u32>> {
+        let items: Vec<zrowui_ui.Window<u32>> = []
+        if s.visible {
+            let n = counter.logic.value(s.count)
+            items.push(zrowui_ui.Window.new<u32>(1u32, "Count $n").size(320.0f32, 200.0f32))
+        }
+        if s.companion { items.push(zrowui_ui.Window.new<u32>(2u32, "Details")) }
+        items
+    }
+    fn view(mut _s: Model, _id: u32, _screen: zrowui_host.Screen) -> zrowui_ui.View<u32> {
+        zrowui_ui.spacer<u32>(0.0f32)
+    }
+    fn update(mut s: Model, from: Option<u32>, move msg: u32, move _e: zrowui_ui.UiEvent, mut _d: zrowui_ui.WindowDesk<u32>) {
+        if msg == 1u32 && from.is_none() { let _ = counter.logic.increment(mut s.count) }
+        if msg == 2u32 { s.companion = !s.companion }
+    }
+    fn closed(mut s: Model, id: u32, mut _d: zrowui_ui.WindowDesk<u32>) {
+        if id == 1u32 {
+            if s.veto { s.veto = false } else { s.visible = false }
+        }
+    }
+}
+
+priv layer Notify(total: std.sync.Shared<std.sync.Atomic<u64>>): zrowui_lane.LoopWake {
+    fn wake() { total.with(|v: std.sync.Atomic<u64>| { let _ = v.fetch_add(1u64, .AcqRel) }) }
+}
+
+/// Reconcile through the real window set, substituting only the native driver.
+priv fn reconcile(mut set: zrowui_ui.WindowSet<Model, u32, u32>) needs { zrowui_ui.Headless, std.sys.Fs } {
+    let screen = zrowui_host.Screen.of_size(320.0f32, 200.0f32)
+    let _ = set.turn(mut screen,
+        { mut _device, _ => false },
+        { mut device, move w, mut slot =>
+            let config = zrowui_ui.AppConfig.default_with(w.title, 320u32, 200u32)
+            let session = zrowui_ui.AppSession.new<u32>(config) catch { _ => { return .Err(.Failed) } }
+            let prior = std.mem.replace<Option<zrowui_ui.AppSession<u32>>>(mut slot, .Some(move session))
+            if move prior is .Some(s) { s.close() }
+            .Ok(zrowui_ui.OpenedWindow { screen: device, number: w.id, native: 0u64, place: .None, now_ms: 1u64 })
+        },
+        { mut _device, move w => w.end().close() },
+        { mut _device, mut _window => () },
+        { mut _device, mut _window, _ => .None })
+}
+
+priv fn trace(signal: std.sync.Shared<std.sync.Atomic<u64>>) -> u8 needs {
+    zrowui_ui.Headless, std.sys.Fs
+} {
+    let desk = zrowui_host.Desk.new(zrowui_host.Screen.of_size(320.0f32, 200.0f32))
+    let p = zrowui_ui.WindowSet.new<Model, u32, u32>(Model { count: counter.logic.initial() }, move desk)
+    defer p.into_open().drain_with { move w => w.end().close() }
+    reconcile(mut p)
+    if !p.index_of(1u32).is_some() { return 31 }
+    p.take(.None, 2u32, zrowui_ui.UiEvent.empty())
+    reconcile(mut p)
+    if p.open.len_linear() != 2u64 { return 32 }
+    p.take(.None, 2u32, zrowui_ui.UiEvent.empty())
+    reconcile(mut p)
+    if p.index_of(2u32).is_some() { return 33 }
+    p.press_close(1u32)
+    reconcile(mut p)
+    if !p.index_of(1u32).is_some() { return 34 }
+    provide { Notify(signal) } {
+        let lane: zrowui_lane.Lane<u32, u32> = zrowui_lane.Lane.new()
+        defer lane.close()
+        let desk = lane.desk()
+        defer desk.close()
+        let .Some(worker) = zrowui_lane.LaneWorker.at(lane.port) else { return 35 }
+        defer worker.close()
+        if !desk.send(1u32) || worker.next_quiet() != .Some(1u32) { return 36 }
+        worker.answer(1u32)
+        for result in desk.poll() { p.take(.None, result, zrowui_ui.UiEvent.empty()) }
+        reconcile(mut p)
+        if counter.logic.value(p.states[0].count) != 1u64 || p.open[0].title != "Count 1" { return 37 }
+        if !desk.send(1u32) || worker.next_quiet() != .Some(1u32) { return 38 }
+        worker.answer(1u32)
+        p.press_close(1u32)
+        reconcile(mut p)
+        lane.stop()
+        for result in desk.poll() {
+            if p.leaving != .Yes { p.take(.None, result, zrowui_ui.UiEvent.empty()) }
+        }
+        if p.leaving != .Yes || desk.send(1u32) || counter.logic.value(p.states[0].count) != 1u64 { return 39 }
+    }
+    if signal.with(|v: std.sync.Atomic<u64>| v.load(.Acquire)) != 2u64 { return 40 }
+    0
+}
+
+pub fn main() -> u8 needs { std.sys.Fs } {
+    provide { zrowui_ui.Headless } {
+        let observed = std.sync.Shared.new(std.sync.Atomic.new(0u64))
+        defer std.sync.Shared.release_atomic(move observed)
+        trace(observed)
+    }
+}

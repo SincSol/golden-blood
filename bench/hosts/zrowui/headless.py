@@ -26,7 +26,7 @@ def link(root, ir, output):
     inputs += sources("text_engine", "hb_bridge.c", "dl_bridge.c")
     flags = ["-Wno-override-module", "-ffunction-sections", "-Ipkg/text_engine/c/harfbuzz"]
     if windows:
-        inputs += sources("text_engine", "harfbuzz_source.cc")
+        inputs += sources("text_engine", "harfbuzz_source.cc", "win_dwrite.c")
         inputs += sources("gpu_d3d12", "d3d12_shaders_embed.c", "d3d12_dxbc.c",
                           "d3d12_device.c", "d3d12_resources.c", "d3d12_surface.c", "d3d12_bridge.c")
         # The upstream D3D12 C sources use MinGW's descriptor macros. Keep
@@ -38,7 +38,7 @@ def link(root, ir, output):
                         Path(__file__).with_name("windows_guids.c").resolve(),
                         "-Wl,--export-all-symbols", "-Wl,--out-implib,../fixture.dll.a",
                         "-o", "../fixture.dll", "-lstdc++", "-luser32", "-lole32", "-luuid",
-                        "-lgdi32", "-lwinpthread"], cwd=root, check=True, timeout=240)
+                        "-lgdi32", "-ldwrite", "-lwinpthread"], cwd=root, check=True, timeout=240)
         inputs = inputs[:len(shards)] + ["../fixture.dll.a"]
         flags += ["--target=" + target,
                   "-fms-runtime-lib=dll", "-fuse-ld=lld", "-Wl,/NODEFAULTLIB:libcmt",

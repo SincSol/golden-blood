@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - examples/probes/zrowui/**
+      - examples/counter/logic/**
+      - adapters/zrowui/desktop/**
       - .github/workflows/zrowui.yml
       - tools/ci/blood.py
       - bench/hosts/zrowui/**
@@ -11,6 +13,8 @@ on:
     branches: [main]
     paths:
       - examples/probes/zrowui/**
+      - examples/counter/logic/**
+      - adapters/zrowui/desktop/**
       - .github/workflows/zrowui.yml
       - tools/ci/blood.py
       - bench/hosts/zrowui/**
@@ -69,3 +73,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Probe stopped lanes, worker delivery and tray ownership
         run: python3 -B bench/hosts/zrowui/run.py upstream
+      - name: Verify show, hide, veto, queued counter update and close
+        run: python3 -B bench/hosts/zrowui/run.py upstream --counter

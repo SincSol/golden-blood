@@ -1,0 +1,12 @@
+Package {
+    name: "zloop_probe"
+    caps: [.Clock, .Env, .Fs, .Scheduler, .Stdio]
+    ffi: Ffi {}
+    deps: [
+        Dep { name: "counter.logic", caps: [] }
+        Dep { name: "zrowui_host", allow_ffi: true, caps: [.Clock, .Scheduler] }
+        Dep { name: "zrowui_lane", allow_ffi: true, caps: [.Clock, .Scheduler] }
+        Dep { name: "zrowui_ui", allow_ffi: true, caps: [.Clock, .Env, .Fs, .Scheduler, .Stdio] }
+        Dep { name: "zrowui_services", allow_ffi: true }
+    ]
+}
