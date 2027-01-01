@@ -9,8 +9,15 @@ class Publication(unittest.TestCase):
         doc = Path(__file__).resolve().parents[2] / "docs/compatibility.md"
         self.assertIn(table(catalog()), doc.read_text())
         for row in catalog():
+            identity = [row[k] for k in FIELDS]
+            prefix = f"{row['variant']} | {row['target']} | {row['compiler']} | "
+            line, = [line for line in doc.read_text().splitlines() if line.startswith(prefix)]
+            self.assertIn(row["partner"], line)
+            self.assertIn(row["host"], line)
+            self.assertIn(row["summary"], line)
             for evidence in row["evidence"]:
-                self.assertIn(evidence["job"], doc.read_text())
+                self.assertEqual(evidence["tuple"], identity)
+                self.assertIn(evidence["job"], line)
 
     def test_demotion(self):
         for target in TARGETS:
@@ -20,6 +27,8 @@ class Publication(unittest.TestCase):
             row["evidence"] = [dict(kind=kind, tuple=key, job=catalog()[0]["evidence"][0]["job"])
                                for kind in sorted(REQUIRED)]
             self.assertEqual(level(row), "official")
+            failure = dict(row["evidence"][0], kind="failed-startup")
+            self.assertEqual(level(dict(row, evidence=row["evidence"] + [failure])), "planned")
             for field in FIELDS:
                 self.assertEqual(level({**row, field: "other"}), "planned")
             for receipt in row["evidence"]:

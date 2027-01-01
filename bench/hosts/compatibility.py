@@ -19,6 +19,8 @@ def level(row):
     if any(r.get("tuple") != identity or not JOB.fullmatch(r.get("job", "")) for r in receipts):
         return "planned"
     kinds = {r.get("kind") for r in receipts}
+    if any(not isinstance(k, str) or k.startswith("failed-") for k in kinds):
+        return "planned"
     if len(kinds) != len(receipts) or not REQUIRED <= kinds:
         return "planned"
     return "official" if row["owner"] == "SincSol/golden-blood" else "community"
