@@ -1,0 +1,33 @@
+name: Edit evidence
+on:
+  pull_request:
+    branches: [main]
+    paths: [bench/edit/**, bench/reload/**, .github/workflows/edit-evidence.yml, tools/ci/blood.py]
+  push:
+    branches: [main]
+    paths: [bench/edit/**, bench/reload/**, .github/workflows/edit-evidence.yml, tools/ci/blood.py]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  edit-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py
+      - name: Verify the producer, restart and image controls
+        run: |
+          python3 -B bench/edit/test_fixture.py
+          python3 -B bench/edit/producer.py "$RUNNER_TEMP/native.csv" --samples 2 --scale small
+          python3 -B bench/edit/restart.py "$RUNNER_TEMP/restart.csv" --samples 2 --scale small
+          python3 -B bench/reload/body.py "$RUNNER_TEMP/body.csv" --samples 2 --scale small
