@@ -20,6 +20,8 @@ Target | First bare ms | First attached ms | Change ms | Dispatch µs | Late bar
 [Linux](linux.json) | 151.299 | 151.007 | −0.292 | 5.321 | 0 / 0 | Pass
 [macOS initial](macos-initial.json) | 148.671 | 205.400 | +56.729 | 7.292 | 22 / 22 | Fail
 [macOS repeat](macos-repeat.json) | 223.627 | 158.789 | −64.838 | 8.625 | 22 / 24 | Fail
+[macOS trace job](macos-dispatch.json) | 164.632 | 171.077 | +6.445 | 10.750 | 20 / 24 | Fail
+[macOS queue change](macos-queue.json) | 215.105 | 284.406 | +69.301 | 5.334 | 21 / 21 | Fail
 [Windows initial](windows-initial.json) | 137.286 | 140.381 | +3.094 | 9.800 | 39 / 44 | Fail
 [Windows repeat](windows.json) | 115.982 | 118.831 | +2.849 | 5.600 | 117 / 111 | Pass
 
@@ -120,9 +122,26 @@ reserved samples must both pass, including the 5 MB RSS and 2 MB size
 limits. This replay checks stored observations. The live burst step
 separately exercises the current build.
 
+## Isolating dispatch and startup
+
+The [trace job](https://github.com/SincSol/golden-blood/actions/runs/53198865157/job/164741152239)
+exceeded both dispatch and late interval limits. In separate diagnostic
+launches, peak Metal permit waits in the second two-frame batch were
+300.763 ms bare and 254.420 ms attached. Both lanes can stall. The traces
+do not explain which timed intervals were caused by the framework.
+
+The [single-entry queue change](https://github.com/SincSol/golden-blood/actions/runs/53200627856/job/164746718760)
+passed dispatch and late intervals. First presentation still failed.
+The two slowest attached launches took about 316 and 284 ms.
+The next comparison defers the pool until the first request. That call
+includes queue construction in both its dispatch and frame times.
+The startup limit, timer boundaries, sample count and late threshold
+stay fixed. Separate the cost of those allocations from host variance
+before drawing a conclusion about startup.
+
 ## Missing evidence
 
-The local Mac lacked a usable Metal device. The two hosted Mac runs failed
+The local Mac lacked a usable Metal device. The four recorded Mac runs failed
 different limits. iOS and Android have unsigned build results only. Live scenes and Activity rotation remain
 UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
 and size comparisons per target before closing #38. Keep mobile signing
