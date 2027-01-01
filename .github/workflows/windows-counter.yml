@@ -1,0 +1,46 @@
+name: Windows counter dispatch
+on:
+  pull_request:
+    branches: [main]
+    paths: [adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
+  push:
+    branches: [main]
+    paths: [adapters/blood_ui/windows/**, adapters/contract/port.blood, examples/counter/logic/**, examples/probes/blood_ui/worker.c, .github/workflows/windows-counter.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-counter:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      BLOOD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: upstream
+      - name: Retire a queued completion after host quit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -R adapters/blood_ui/windows upstream/apps/windows_counter
+          cp examples/probes/blood_ui/worker.c upstream/apps/windows_counter/
+          cp -R examples/counter/logic upstream/apps/logic
+          mkdir upstream/apps/contract
+          cp adapters/contract/{package,port}.blood upstream/apps/contract/
+          cd upstream
+          blood check apps/windows_counter/pump.blood
+          blood test apps/windows_counter/pump.blood -k "retired owner"
+          blood build --dev windows_counter.main -o windows-counter
+          ./windows-counter --headless-daemon
+          echo "One owner dispatch, one queued completion, quit, detach, no second dispatch."

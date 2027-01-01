@@ -1,0 +1,67 @@
+namespace windows_counter
+
+extern service Worker {
+    fn start(handle: u64) -> i32 = "gb_probe_start"
+    fn join() -> i32 = "gb_probe_join"
+}
+
+priv fn update(mut model: counter.logic.Counter, move _value: u64, mut _cmds: ui.Cmds<u64>) {
+    let _ = counter.logic.increment(mut model)
+}
+
+priv fn deliver(mut runner: ui.app.Runner<u64, u64>, mut model: counter.logic.Counter,
+    port: golden.contract.Port, lease: golden.contract.Token) -> bool needs { ui.WindowHost } {
+    if !(golden.contract.wake(port, lease) is .Ok) || runner.should_exit() { return false }
+    runner.send(mut model, 1u64, 1u64, update)
+}
+
+priv fn step(mut runner: ui.app.Runner<u64, u64>, mut state: counter.logic.Counter) needs { ui.WindowHost } {
+    let _ = runner.next(mut state,
+        { _, mut shell => shell.window(1u64, "Counter", 480.0, 320.0) },
+        { _, _, mut _view => {} }, update)
+}
+
+/// Test producer joins force the completion-before-close interleaving.
+pub fn main() -> u8 {
+    provide { ui.WindowHost, Worker } {
+        let model = counter.logic.initial()
+        let port = golden.contract.port()
+        if !(golden.contract.attach(mut port, 1u64, 1u32, false) is .Ok) { return 11 }
+        let lease = golden.contract.token(port) ?? { return 12 }
+        let runner = ui.app.Runner.open_headless<u64, u64>()
+        defer runner.close()
+        runner.set_idle_wait_ms(0u64)
+        step(mut runner, mut model)
+        if !runner.is_open(1u64) { return 13 }
+        let handle = runner.window_handle(1u64)
+        if Worker.start(handle) != 1i32 || Worker.join() != 1i32 { return 14 }
+        step(mut runner, mut model)
+        if !deliver(mut runner, mut model, port, lease) { return 15 }
+        if counter.logic.value(model) != 1u64 { return 16 }
+
+        if Worker.start(handle) != 1i32 || Worker.join() != 1i32 { return 17 }
+        runner.request_quit()
+        if !runner.should_exit() { return 18 }
+        if !(golden.contract.detach(mut port, lease) is .Ok) { return 19 }
+        runner.close()
+        if deliver(mut runner, mut model, port, lease) { return 20 }
+        if runner.send(mut model, 1u64, 1u64, update) { return 21 }
+        if counter.logic.value(model) != 1u64 { return 22 }
+        if Worker.start(handle) != 1i32 || Worker.join() != 0i32 { return 23 }
+        0
+    }
+}
+
+test "retired owner rejects queued result before touching the runner" {
+    provide { ui.WindowHost } {
+        let port = golden.contract.port()
+        assert golden.contract.attach(mut port, 1u64, 1u32, false) is .Ok
+        let lease = golden.contract.token(port) ?? { assert false; return }
+        assert golden.contract.detach(mut port, lease) is .Ok
+        let model = counter.logic.initial()
+        let runner = ui.app.Runner.open_headless<u64, u64>()
+        defer runner.close()
+        assert !deliver(mut runner, mut model, port, lease)
+        assert counter.logic.value(model) == 0u64
+    }
+}
