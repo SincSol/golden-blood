@@ -1,0 +1,5 @@
+Package {
+    name: "target_probe"
+    caps: []
+    ffi: Ffi { symbols: ["golden_probe"] }
+}
