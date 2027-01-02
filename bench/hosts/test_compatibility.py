@@ -1,4 +1,5 @@
 import unittest
+import sys
 import json
 from pathlib import Path
 from compatibility import FIELDS, REQUIRED, TARGETS, catalog, level, table
@@ -45,6 +46,33 @@ class Publication(unittest.TestCase):
         build, = [r for r in row["evidence"] if r["kind"] == "build"]
         build["tuple"][FIELDS.index("host")] = "linux cross-compiler"
         self.assertEqual(level(row), "planned")
+
+    def test_native_submission_receipts(self):
+        bench = Path(__file__).resolve().parents[1]
+        sys.path.insert(0, str(bench / "runtime"))
+        import desktop_pair
+
+        doc = (bench.parent / "docs/compatibility.md").read_text()
+        for target in ("macos", "windows", "linux"):
+            row, = [r for r in catalog() if r["variant"] == "zrowui" and r["target"] == target]
+            receipt, = [e for e in row["evidence"] if e["kind"] == "submission"]
+            record = json.loads((bench / "results/zrowui" / (target + ".json")).read_text())
+            self.assertEqual(receipt["tuple"], record["identity"])
+            self.assertEqual(receipt["job"], record["job"])
+            for pair in record["pairs"]:
+                for lane in ("bare", "attached"):
+                    sample = pair[lane]
+                    self.assertGreater(sample["first_ns"], 0)
+                    self.assertEqual(len(sample["frame_ns"]), 12)
+                    self.assertEqual(len(sample["dispatch_ns"]), 12)
+                    for frame, call in zip(sample["frame_ns"], sample["dispatch_ns"]):
+                        self.assertTrue(frame > 0 and 0 <= call <= frame)
+            result = desktop_pair.compare(record["pairs"])
+            self.assertEqual(record["summary"], result)
+            desktop_pair.check(result)
+            first, late = result["first_p95_ns"], result["late"]
+            self.assertIn(f"/zrowui/{target}.json) | {first['bare']} / {first['attached']} | "
+                          f"{result['dispatch_p95_ns']} | {late['bare']} / {late['attached']}", doc)
 
     def test_short_pairs(self):
         directory = Path(__file__).resolve().parents[1] / "results/linux-x64"

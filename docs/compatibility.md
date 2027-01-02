@@ -24,8 +24,9 @@ zrowui | web | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a
 raktui-plain | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [worker wake, stale refusal and separate visible click](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789062)
 raktui-patched | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [worker wake, stale refusal and separate visible click](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789476)
 raktui-patched | web | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | Chrome 158.0.8127.88 SwiftShader | [WebGL2 click, restore, reload and 20 pairs](https://github.com/SincSol/golden-blood/actions/runs/53196112892/job/164732373126)
-zrowui | linux | 0.0.29 | [7551bce0](https://github.com/StringNick/zrowui/tree/7551bce07010544c372d83884d40560842f34341) | ubuntu-24.04 Weston | [native link, worker increment, retire and stale wake](https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677)
-zrowui | windows | 0.0.29 | [7551bce0](https://github.com/StringNick/zrowui/tree/7551bce07010544c372d83884d40560842f34341) | windows-2025 | [native link, worker increment, retire and stale wake](https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027)
+zrowui | macos | 0.0.29 | [7551bce0](https://github.com/StringNick/zrowui/tree/7551bce07010544c372d83884d40560842f34341) | macos-26 | [native worker update, stale rejection and 20 timed pairs](https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334676)
+zrowui | linux | 0.0.29 | [7551bce0](https://github.com/StringNick/zrowui/tree/7551bce07010544c372d83884d40560842f34341) | ubuntu-24.04 Weston | [native worker update, stale rejection and 20 timed pairs](https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334665)
+zrowui | windows | 0.0.29 | [7551bce0](https://github.com/StringNick/zrowui/tree/7551bce07010544c372d83884d40560842f34341) | windows-2025 | [native worker update, stale rejection and 20 timed pairs](https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334537)
 raktui-plain | windows | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | windows-2025 offscreen | [worker increment, cancel and stale refusal](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789288)
 raktui-patched | windows | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | windows-2025 offscreen | [worker increment, cancel and stale refusal](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789321)
 blood-ui | macos | 0.0.30 | [c28f0905](https://github.com/anomalyco/blood/tree/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309) | macos-15 arm64 | [menu and quit passed, startup failed](https://github.com/SincSol/golden-blood/actions/runs/53193879866/job/164725262212)
@@ -66,13 +67,28 @@ See [iOS](../bench/hosts/ios/) and [Android](../bench/hosts/android/).
 
 ## Host evidence boundaries
 
-The two desktop zrowui entries use the independent 0.0.29 candidate.
+The three desktop zrowui entries use the independent 0.0.29 candidate.
 The [earlier Linux](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618820)
 and [Windows](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618511)
 jobs covered a different 0.0.28 pin and a headless model. Keep those
 receipts separate. The new candidate ran the native window loop with
-a worker result and rejected a stale wake. Neither test records OS
+a worker result and rejected a stale wake. The jobs do not record OS
 input, minimum versions or exact graphics drivers.
+
+The three runs used the same [revision](https://github.com/SincSol/golden-blood/tree/c45aa6d/bench/hosts/zrowui)
+and measured first submission from launch and 240 dispatches per host.
+Each row links to all 20 pairs. The last column counts intervals above
+16,666,667 ns. The host may acknowledge a frame before it appears.
+
+Target | First p95 bare / attached ns | Dispatch p95 ns | Late bare / attached
+---|---:|---:|---:
+[macOS](../bench/results/zrowui/macos.json) | 310388792 / 289741166 | 1208 | 125 / 113
+[Windows](../bench/results/zrowui/windows.json) | 40742600 / 38350000 | 1000 | 0 / 0
+[Linux](../bench/results/zrowui/linux.json) | 6769704 / 6657460 | 781 | 20 / 20
+
+All three passed the added-cost checks. The late intervals on the Mac
+and Linux remain visible. This comparison does not establish smooth
+presentation, runtime budgets beyond these metrics or official support.
 
 The Android CI job replayed recorded observations. The [API 35
 rotation test](../adapters/blood_ui/android/#api-35-emulator) and
