@@ -59,3 +59,25 @@ imports the contract and checks the wake lease. The driver times process
 launch to the first reported submission and the subsequent 12 turns.
 Keep the same 20 ms startup allowance, 10 µs p95 dispatch limit and
 16,666,667 ns late threshold. A submission can precede actual display.
+
+## Locate a desktop timing failure
+
+The [post-merge sample](../../../bench/results/zrowui/macos-main.json)
+failed both startup and late intervals even though the [PR sample](../../../bench/results/zrowui/macos.json)
+passed. Keep both for replay. The fourth interval was late in 4 bare and
+13 attached launches after merge. Compare the same position in both lanes.
+
+The timing driver now prints diagnostics on stderr after the last turn.
+Read consecutive groups in the [driver's alternating order](../../../bench/runtime/desktop_pair.py).
+The discarded warmup runs attached first. Pair zero runs bare first.
+Setup covers the two clock reads and, in the attached lane, creation,
+attachment and token capture. Scene time starts after setup and ends
+at the first observed submission. The parent still times the entire
+launch. Do not subtract setup or replace the launch measurement.
+
+Within [WindowWatch](https://github.com/StringNick/zrowui/blob/7551bce07010544c372d83884d40560842f34341/pkg/zrowui_ui/watch.blood),
+subtract begin from end to measure main-thread work. Compare the previous
+end with the next begin to locate a gap between turns. These timestamps
+belong to the host's monotonic clock. A zero shown timestamp means no
+presentation time is known. Only an exact nonzero timestamp can represent
+measured display. Keep the timing gate unchanged when attribution is missing.

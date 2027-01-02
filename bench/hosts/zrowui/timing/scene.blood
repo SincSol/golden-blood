@@ -2,8 +2,10 @@ namespace zloop_probe
 
 struct State { count: counter.logic.Counter }
 
-fn scene(dispatch: |mut counter.logic.Counter| -> bool) -> u8 from {}
+fn scene(setup: u64, dispatch: |mut counter.logic.Counter| -> bool) -> u8 from {}
     needs { zrowui_ui.Native, std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
+    let entered = std.sys.Clock.now()
+    let initial = 0u64
     let cfg = zrowui_ui.AppConfig.default_with("Counter", 320u32, 200u32)
     let watch = zrowui_ui.WindowWatch.new(true)
     let calls: Vec<u64> = []
@@ -19,6 +21,7 @@ fn scene(dispatch: |mut counter.logic.Counter| -> bool) -> u8 from {}
         { mut _sess, mut s, mut w =>
             if w.frames.len() <= last { return .Again { ms: 1u32 } }
             if last == 0u64 {
+                initial = std.sys.Clock.now() - entered
                 try { std.sys.Stdio.write_out("presented\n")? } catch { std.sys.IoError { .. } => return .Leave }
             } else {
                 frames.push(std.sys.Clock.now() - start)
@@ -34,6 +37,16 @@ fn scene(dispatch: |mut counter.logic.Counter| -> bool) -> u8 from {}
             .Changed
         })
     if rc != 0i32 || !ok || frames.len() != 12u64 { return 71 }
+    // Flush diagnostics only after every measured turn. Keep the timing protocol intact.
+    if (try std.sys.Stdio.write_err_bytes("host setup_ns=$setup scene_to_first_ns=$initial\n")) is .Err(_) { return 75 }
+    for i in 0u64..watch.frames.len() {
+        let f = watch.frames[i]
+        let from = f.begun_ns
+        let until = f.done_ns
+        let shown = f.shown_ns
+        let exact = f.exact
+        if (try std.sys.Stdio.write_err_bytes("host frame=$i begin_ns=$from end_ns=$until shown_ns=$shown exact=$exact\n")) is .Err(_) { return 76 }
+    }
     for i in 0u64..12u64 {
         let span = frames[i]
         let call = calls[i]
