@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Verify Android counter rotation, Back and paired frame costs on API 35. ([#31](https://github.com/SincSol/golden-blood/issues/31))
 - Route BloodViewController events through the iOS counter surface and retire old actions on backgrounding. ([#29](https://github.com/SincSol/golden-blood/issues/29))
 - Exercise worker wake, cancellation and detach on both isolated RaktUI roots. ([#45](https://github.com/SincSol/golden-blood/issues/45))
 - Replay the isolated RaktUI WebGL counter through reload and measure browser dispatch. ([#46](https://github.com/SincSol/golden-blood/issues/46))

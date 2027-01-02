@@ -3,11 +3,6 @@ namespace counter.android
 @derive(Copy)
 enum Action { Increment }
 
-struct Model {
-    owner: golden.native_activity.Owner,
-    lease: golden.contract.Token,
-}
-
 struct Binding {
     app: Model,
     surface: ui.android.Surface<Action>,
@@ -15,14 +10,14 @@ struct Binding {
 
 impl ui.App<Action> for Model {
     fn draw(s: Model, mut v: ui.View<Action>) {
-        let n = golden.native_activity.value(s.owner)
+        let n = count(s)
         v.col("counter", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut row =>
             row.button("increment", "Count $n", .Increment)
         }
     }
 
     fn on(mut s: Model, _action: Action, mut _commands: ui.Cmds<Action>) {
-        let _ = golden.native_activity.dispatch(mut s.owner, s.lease, .Increment)
+        increment(mut s)
     }
 }
 
@@ -34,10 +29,9 @@ pub fn open(snapshot: [u8]) -> u64 {
         if snapshot.len() != 9u64 || snapshot[0] != 1u8 { return 0u64 }
         for i in 0u64..8u64 { n = (n << 8u64) | snapshot[8u64 - i].to_u64() }
     }
-    let owner = golden.native_activity.restored(n)
-    let lease = golden.native_activity.created(mut owner, 1u64) ?? { return 0u64 }
+    let model = restore(n) ?? { return 0u64 }
     std.hot.box_new<Binding>(Binding {
-        app: Model { owner: move owner, lease },
+        app: move model,
         surface: ui.android.Surface.new<Action>(64u64, .Light)
     })
 }
@@ -48,7 +42,7 @@ pub fn save(handle: u64, mut out: [u8]) -> u64 {
     defer { std.hot.box_put<Binding>(handle, move slot) }
     if out.len() >= 9u64 {
         out[0] = 1u8
-        let n = golden.native_activity.value(slot.app.owner)
+        let n = count(slot.app)
         for i in 1u64..9u64 {
             out[i] = (n & 255u64).to_u8()
             n = n >> 8u64
@@ -62,22 +56,22 @@ pub fn event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64,
     _reduced: bool, _text: [u8]) -> u32 {
     let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return 0u32 }
     defer { std.hot.box_put<Binding>(handle, move slot) }
-    let before = golden.native_activity.value(slot.app.owner)
+    let before = count(slot.app)
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
     ui.android.route(mut slot.surface.inner.window, mut slot.app, ev)
     if kind == ui.engine.EV_TICK {
         provide { ui.WindowHost } { slot.surface.frame(slot.app, handle) }
     }
     // No key binding consumes Back here. NativeActivity owns the system finish.
-    slot.surface.requests(0u32, before != golden.native_activity.value(slot.app.owner))
+    slot.surface.requests(0u32, before != count(slot.app))
 }
 
 @export("blood_android_close")
 pub fn close(handle: u64) -> bool {
     let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
-    let result = golden.native_activity.dispatch(mut slot.app.owner, slot.app.lease, .Destroy)
+    let result = retire(mut slot.app)
     std.hot.box_put<Binding>(handle, move slot)
-    std.hot.try_box_drop<Binding>(handle) && result is .Retired
+    std.hot.try_box_drop<Binding>(handle) && result
 }
 
 test "snapshot round trip retires the old handle before reuse" {

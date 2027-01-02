@@ -33,12 +33,12 @@ def compile_java(root, sdk, tools, folder):
     return dex
 
 
-def package(activity, root, sdk, tools, folder):
+def package(activity, root, sdk, tools, folder, suffix=""):
     java = activity == JAVA
     metadata = '' if java else '<meta-data android:name="android.app.lib_name" android:value="app"/>'
     manifest = folder / "AndroidManifest.xml"
     manifest.write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.goldenblood.probe.{'java' if java else 'nativehost'}">
+    package="org.goldenblood.probe.{'java' if java else 'nativehost'}{suffix}">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
     <application android:hasCode="{str(java).lower()}">
         <activity android:name="{activity}" android:exported="true">
