@@ -324,3 +324,37 @@ Windows pacing varied between jobs. The [first nested iOS comparison](https://gi
 passed typed dispatch at 1.250 µs but exceeded both startup and interval
 limits. Android rotation has emulator evidence only. Browser, simulator
 and emulator samples cannot establish physical device behavior.
+
+## Android and browser idle samples
+
+Both [the emulator](idle-android.json) and [Chrome](idle-chrome.json) ran
+the full counter scene before settling. Each observation lasted at least
+600 seconds. Run the [idle checks](../../runtime/#browser-and-android-idle-checks)
+to collect new samples. The [replay](host_idle.py) recomputes the figures
+below. It reports the browser excess even when the replay itself succeeds.
+
+Scope | Bare / attached CPU (ms) | Start RSS difference (bytes) | End RSS difference (bytes)
+---|---:|---:|---:
+Android API 35 activity process | 10 / 0 | +602,112 | +528,384
+Chrome 158.0.8127.88 process tree | 700 / 680 | +27,484,160 | +27,889,664
+
+Android ran on the dedicated arm64 emulator with disposable debug signing.
+Both lanes maintained their foreground activity. No CPU ticks accrued in
+the attached process at 100 ticks per second. This does not resolve
+sub-tick activity or wake attribution. The local log retained the bare row.
+The attached row comes from the same run's terminal transcript.
+
+The [Chrome job](https://github.com/SincSol/golden-blood/actions/runs/53292825021/job/165040918216)
+used a separate clean profile for each lane. Both had 11 processes.
+The two additional modules totalled 2,827 bytes uncompressed.
+The summed RSS difference exceeded 5 MB at both endpoints. Shared pages
+can appear in several processes. Measure proportional memory and report
+the renderer separately before attributing this result to the adapter.
+This observation cannot certify the browser budget.
+
+The [hosted worker run](https://github.com/SincSol/golden-blood/actions/runs/53292825012/job/165040918916)
+now includes [a waiting control](idle-windows-control.json). Each of the
+three Windows processes had four threads before and after the burst,
+zero new surviving threads and zero CPU ticks during 5,015 ms. The
+attached working set exceeded the bare one by 65,536 bytes. This
+independent pass leaves the earlier failure unexplained.

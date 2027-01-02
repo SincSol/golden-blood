@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import browser_idle
 
@@ -17,8 +18,26 @@ class BrowserIdle(unittest.TestCase):
                 fields = ["0"] * 22
                 fields[11], fields[12], fields[19], fields[21] = "7", "3", "2", "12"
                 (root / str(pid) / "stat").write_text(f"{pid} (idle ) test) " + " ".join(fields))
+                (root / str(pid) / "cmdline").write_bytes(b"chrome\0--type=renderer\0" if pid == 4 else b"driver")
+                (root / str(pid) / "smaps_rollup").write_text("Pss:  8 kB\nPss_Anon: 3 kB\n")
             start = browser_idle.read_tree(1, root)
             self.assertEqual(start, {(i, 2): (10, 12 * os.sysconf("SC_PAGE_SIZE")) for i in (2, 3, 4)})
+
+            summary = browser_idle.memory(start, root)
+            self.assertEqual(summary["renderers"], 1)
+            self.assertEqual(summary["renderer_pss"], 8192)
+            self.assertEqual(summary["tree_pss"], 24576)
+            with patch.object(browser_idle, "proportional", return_value=None):
+                inaccessible = browser_idle.memory(start, root)
+                self.assertIsNone(inaccessible["tree_pss"])
+                self.assertIsNone(inaccessible["renderer_pss"])
+                self.assertEqual(inaccessible["unavailable"], 3)
+            (root / "4/cmdline").write_bytes(b"chrome\0--type=renderer-other\0")
+            with self.assertRaises(ValueError):
+                browser_idle.memory(start, root)
+            (root / "2/smaps_rollup").write_text("Pss: 123 bytes")
+            with self.assertRaises(ValueError):
+                browser_idle.memory(start, root)
 
     def test_drift(self):
         start = {(1, 2): (100, 20)}
