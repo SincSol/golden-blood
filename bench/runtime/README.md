@@ -153,3 +153,24 @@ unstripped development file size. Neither a switch nor a CPU increment
 identifies its cause. They include the OS and Blood UI. This short sample
 cannot certify zero attributable wakeups or CPU over ten minutes, eight-hour
 growth, stripped size or the cost of any one adapter call.
+
+## Ten-minute window probes
+
+Use [Paired window idle](../../.github/workflows/window-idle.yml) for
+Windows and Linux. On a graphical Mac, use the same setup as the short
+Mac test and run `python3 -B bench/runtime/desktop_idle.py /path/to/golden --live`.
+Use `--seconds 28800` for a full eight hours in each lane. The driver
+opens one fresh process at a time, bare then attached, checks its window,
+allows ten seconds to settle, samples counters, sleeps once, samples again
+and verifies the window. It never changes system settings. Do not interact
+with the two disposable apps during the test. Size comes from stripped
+copies of the development executables. Only unmodified binaries run.
+
+Mac counters come from proc_pid_rusage with RUSAGE_INFO_V0. CPU is the
+sum of user and system ticks. Package idle and interrupt wake counts
+are distinct and must never be added together. Linux reads CPU ticks
+and RSS from the child process stat record. Windows requires a main
+window and reports processor time in 100 ns ticks and working set bytes.
+Never compare raw CPU ticks across OSes. A ten-minute result cannot
+establish eight-hour growth. Process counters alone cannot identify
+whether a wake came from the OS, renderer, app or framework.

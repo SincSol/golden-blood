@@ -1,0 +1,65 @@
+name: Paired window idle
+on:
+  pull_request:
+    branches: [main]
+    paths: [bench/runtime/desktop_idle.py, .github/workflows/window-idle.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  observe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    env:
+      BLOOD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 tools/ci/blood.py
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: upstream
+      - name: Prepare pinned X11 software renderer
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-19 lld-19 mesa-vulkan-drivers xvfb xauth x11-apps xdotool fonts-dejavu-core \
+            libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev
+          curl -fsSL --retry 3 https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip -o wgpu.zip
+          echo "95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  wgpu.zip" | sha256sum --check
+          unzip -q wgpu.zip -d wgpu
+          sudo cp -R wgpu/include/webgpu /usr/local/include/
+          sudo cp wgpu/lib/libwgpu_native.so /usr/local/lib/
+          echo "BLOOD_CC=clang-19" >> "$GITHUB_ENV"
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Build one generated counter with and without the framework
+        shell: bash
+        run: |
+          git -C upstream tag --list v0.0.30 | grep -qx v0.0.30 || git -C upstream tag v0.0.30
+          blood build --dev --frozen golden_cli.main -o golden-cli
+      - name: Check both 600 second intervals
+        env:
+          GOLDEN_RUNNER: ${{ runner.environment }}
+          BLOOD_PKG_OFFICIAL_REPO: ${{ github.workspace }}/upstream
+          LD_LIBRARY_PATH: /usr/local/lib
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            xvfb-run -a -s "-screen 0 1024x768x24" python3 -B bench/runtime/desktop_idle.py ./golden-cli --live
+          else
+            python3 -B bench/runtime/desktop_idle.py ./golden-cli.exe --live
+          fi
