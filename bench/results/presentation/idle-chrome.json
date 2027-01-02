@@ -1,0 +1,26 @@
+{
+  "job": 165040918216,
+  "version": "158.0.8127.88",
+  "rows": [
+    {
+      "lane": "bare",
+      "module_bytes": 0,
+      "elapsed_ns": 600006598669,
+      "processes": 11,
+      "ticks_per_second": 100,
+      "cpu_ticks": 70,
+      "before_rss": 1062440960,
+      "after_rss": 1091923968
+    },
+    {
+      "lane": "attached",
+      "module_bytes": 2827,
+      "elapsed_ns": 600006651950,
+      "processes": 11,
+      "ticks_per_second": 100,
+      "cpu_ticks": 68,
+      "before_rss": 1089925120,
+      "after_rss": 1119813632
+    }
+  ]
+}

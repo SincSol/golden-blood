@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import unittest
+import host_idle
 from window_idle import LOGIC, check_cost, summary
 
 
@@ -49,6 +50,23 @@ class Idle(unittest.TestCase):
             rows[1]["after"]["ticks_per_second"] += 1
             with self.assertRaises(ValueError):
                 summary(target, rows)
+
+    def test_host_samples_fail_closed(self):
+        android = host_idle.load("android")
+        android[1]["before"]["cpu_ticks"] = android[1]["after"]["cpu_ticks"] + 1
+        with self.assertRaises(ValueError):
+            host_idle.compare("android", android)
+        chrome = host_idle.load("chrome")
+        self.assertGreater(host_idle.compare("chrome", chrome)["end_delta"], 5_000_000)
+        chrome[0]["elapsed_ns"] = 599_999_999_999
+        with self.assertRaises(ValueError):
+            host_idle.compare("chrome", chrome)
+        windows = host_idle.load("windows-control")
+        with self.assertRaises(ValueError):
+            host_idle.check_workers(windows[:2])
+        windows[1]["new_after_work"] = 1
+        with self.assertRaises(ValueError):
+            host_idle.check_workers(windows)
 
     def test_activity_is_visible(self):
         self.rows[1]["after"].update(cpu_ticks=3, package_wakes=1, interrupt_wakes=2)

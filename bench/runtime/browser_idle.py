@@ -30,6 +30,46 @@ def read_tree(pid, proc=Path("/proc")):
     return samples
 
 
+def proportional(path):
+    try:
+        lines = (path / "smaps_rollup").read_text().splitlines()
+    except PermissionError:
+        # Keep the sandbox intact. A missing value is never zero.
+        return None
+    values = [line.split() for line in lines if line.startswith("Pss:")]
+    if len(values) != 1 or len(values[0]) != 3 or values[0][2] != "kB" or not values[0][1].isdigit():
+        raise ValueError("Invalid proportional memory counter")
+    return int(values[0][1]) * 1024
+
+
+def is_renderer(path):
+    # Chrome can rewrite argv as one space-separated process title after forking.
+    # Do not retain command lines, thread names or PIDs in the measurement.
+    words = (path / "cmdline").read_bytes().replace(b"\0", b" ").split()
+    return b"--type=renderer" in words or (path / "comm").read_bytes().strip() == b"CrRendererMain"
+
+
+def memory(samples, proc=Path("/proc")):
+    # Classify only the isolated session's descendants. Retain aggregate bytes only.
+    renderers = []
+    total = []
+    for (pid, identity), (_, rss) in samples.items():
+        path = proc / str(pid)
+        renderer = is_renderer(path)
+        pss = proportional(path)
+        if int((path / "stat").read_text().rsplit(")", 1)[1].split()[19]) != identity:
+            raise ValueError("Changed process during memory snapshot")
+        total.append(pss)
+        if renderer:
+            renderers.append((rss, pss))
+    if not renderers:
+        raise ValueError("No Chrome renderer observed")
+    costs = [pss for _, pss in renderers]
+    return dict(renderers=len(renderers), renderer_rss=sum(rss for rss, _ in renderers),
+                renderer_pss=None if None in costs else sum(costs),
+                tree_pss=None if None in total else sum(total), unavailable=total.count(None))
+
+
 def report(start, end, elapsed):
     if elapsed < 600_000_000_000 or start.keys() != end.keys():
         raise ValueError("Short observation or changed Chrome process tree")
@@ -50,10 +90,15 @@ def observe(public):
             # Leave the page untouched until after the last process snapshot.
             time.sleep(45)
             start = read_tree(os.getpid())
+            before = memory(start)
             then = time.monotonic_ns()
             time.sleep(600)
             end = read_tree(os.getpid())
             summary = report(start, end, time.monotonic_ns() - then)
+            after = memory(end)
+            if before["renderers"] != after["renderers"]:
+                raise ValueError("Renderer count changed during observation")
+            summary.update(before_memory=before, after_memory=after)
             if not js("return !document.hidden && document.querySelector('output').textContent.includes('Count 12')"):
                 raise ValueError("Lost foreground counter")
             js("window.closeCounter()")

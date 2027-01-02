@@ -8,6 +8,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "bench/runtime"))
 import desktop_pair
 import window_idle
+import host_idle
 from workers import violations
 sys.path.insert(0, str(ROOT / "adapters/blood_ui/web"))
 import compare as browser
@@ -147,6 +148,7 @@ if __name__ == "__main__":
     print("mac-window", window)
     worker_checkpoints()
     window_idle.replay()
+    host_idle.replay()
     for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch",
                    "macos-queue", "windows-initial", "windows-lazy", "windows",
                    "macos-lazy", "windows-before-inline", "windows-main", "macos-inline",

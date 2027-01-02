@@ -1,0 +1,33 @@
+{
+  "api": 35,
+  "host": "arm64 emulator",
+  "source": "idle.py stdout, attached line recovered from terminal transcript",
+  "rows": [
+    {
+      "lane": "bare",
+      "ticks_per_second": 100,
+      "elapsed_ns": 600010189583,
+      "before": {
+        "cpu_ticks": 5,
+        "rss": 138444800
+      },
+      "after": {
+        "cpu_ticks": 6,
+        "rss": 138633216
+      }
+    },
+    {
+      "lane": "attached",
+      "ticks_per_second": 100,
+      "elapsed_ns": 600009077250,
+      "before": {
+        "cpu_ticks": 13,
+        "rss": 139046912
+      },
+      "after": {
+        "cpu_ticks": 13,
+        "rss": 139161600
+      }
+    }
+  ]
+}

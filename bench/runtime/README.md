@@ -201,3 +201,12 @@ ten-second settling period, read process CPU and RSS on both sides of a
 single ten-minute sleep. Check the PID and start time before comparing.
 The probe stops each test package after sampling. No signing, installation
 or system settings changes occur in the script.
+
+Each new Chrome sample also splits out renderer RSS and reads
+proportional set size (PSS) in bytes from Linux smaps_rollup.
+PSS apportions shared pages across their mappings. Keep the original
+whole-tree RSS alongside it. Never combine these two measures.
+Compare the renderer counts across lanes. A different number of
+renderers changes the scope. A denied PSS reading makes that aggregate
+unavailable. Leave sandbox settings untouched. Only aggregate counters
+enter the log.
