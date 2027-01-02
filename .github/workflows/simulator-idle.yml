@@ -1,0 +1,36 @@
+name: Simulator idle comparison
+on:
+  pull_request:
+    branches: [main]
+    paths: [bench/runtime/simulator_idle.py, bench/runtime/test_simulator_idle.py, .github/workflows/simulator-idle.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  observe:
+    runs-on: macos-26
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: blood-src
+      - run: python3 tools/ci/blood.py
+      - name: Observe both unsigned processes on a fresh simulator
+        env:
+          GOLDEN_RUNNER: ${{ runner.environment }}
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+        run: |
+          python3 -B bench/runtime/test_simulator_idle.py
+          python3 -B bench/runtime/simulator_idle.py blood-src
