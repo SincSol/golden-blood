@@ -9,6 +9,7 @@ import tempfile
 import headless
 
 PIN = "82a923a3f997e45214d17cb4e84adb0e420b96d8"
+CANDIDATE = "7551bce07010544c372d83884d40560842f34341"
 PROBES = Path(__file__).resolve().parents[3] / "examples/probes/zrowui"
 
 
@@ -23,9 +24,10 @@ def sdk_block(log):
     return None
 
 
-def run(source, counter=False):
-    if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip() != PIN:
-        raise SystemExit("Expected zrowui v0.4.1 at " + PIN)
+def run(source, counter=False, native=False):
+    revision = CANDIDATE if native else PIN
+    if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip() != revision:
+        raise SystemExit("Expected zrowui at " + revision)
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=source):
         raise SystemExit("Expected a clean zrowui checkout")
     with tempfile.TemporaryDirectory() as work:
@@ -47,7 +49,11 @@ def run(source, counter=False):
             for name in ("package.blood", "port.blood"):
                 shutil.copyfile(local / "adapters/contract" / name, contract / name)
             shutil.copytree(local / "examples/counter/logic", root / "app/logic")
-            for file in (local / "adapters/zrowui/desktop").glob("*.blood"):
+            if native:
+                files = [local / "adapters/zrowui/desktop/package.blood", Path(__file__).with_name("native") / "main.blood"]
+            else:
+                files = (local / "adapters/zrowui/desktop").glob("*.blood")
+            for file in files:
                 shutil.copyfile(file, root / "app/zloop_probe" / file.name)
         lock = (root / "package.lock").read_bytes()
         subprocess.run(["blood", "pkg", "fetch"], cwd=root, check=True)
@@ -61,7 +67,7 @@ def run(source, counter=False):
             build = subprocess.run(cmd, cwd=root, text=True, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT)
             reason = sdk_block(build.stdout)
-            if build.returncode and name == "zloop_probe" and reason:
+            if not native and build.returncode and name == "zloop_probe" and reason:
                 print(build.stdout, flush=True)
                 # Run the same headless model without the unused native window stack.
                 ir = Path(work) / "probe-ir"
@@ -84,4 +90,6 @@ def run(source, counter=False):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve(), sys.argv[2:] == ["--counter"])
+    if sys.argv[2:] not in ([], ["--counter"], ["--native"]):
+        raise SystemExit("Use --counter for 0.0.28 or --native for the 0.0.29 candidate")
+    run(Path(sys.argv[1]).resolve(), bool(sys.argv[2:]), sys.argv[2:] == ["--native"])
