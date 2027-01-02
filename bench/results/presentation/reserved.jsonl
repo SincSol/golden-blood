@@ -1,3 +1,5 @@
 {"platform": "darwin", "stripped_dev_bytes": {"bare": 4343296, "burst": 4359856}, "cpu_unit": "mach ticks"}
 {"before": {"bare": {"rss": 2457600, "cpu_units": 65066, "switches": 8, "threads": 1, "running": 0}, "burst": {"rss": 2506752, "cpu_units": 113026, "switches": 6, "threads": 1, "running": 0}}, "settled": {"bare": {"rss": 2998272, "cpu_units": 83838, "switches": 20, "threads": 1, "running": 0}, "burst": {"rss": 3063808, "cpu_units": 136567, "switches": 13, "threads": 1, "running": 0}}}
 {"checkpoint": {"bare": {"rss": 2998272, "cpu_units": 83838, "switches": 20, "threads": 1, "running": 0}, "burst": {"rss": 3063808, "cpu_units": 136567, "switches": 13, "threads": 1, "running": 0}}, "elapsed_ns": 600004208625}
+{"end": {"bare": {"rss": 2162688, "cpu_units": 83838, "switches": 20, "threads": 1, "running": 0}, "burst": {"rss": 2244608, "cpu_units": 136567, "switches": 13, "threads": 1, "running": 0}}, "elapsed_ns": 28800009407125}
+{"observed_violations": [], "short_run": false}

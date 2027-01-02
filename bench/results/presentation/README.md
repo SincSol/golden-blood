@@ -180,6 +180,27 @@ changed from 102,087,040 to 62,913,760, heap allocations from three to
 zero and buffer copies stayed at zero. Load was 8.02 on 12 cores. The
 6.0 threshold rejected the comparison, so it remains unapproved.
 
+## Eight-hour worker retirement
+
+Run `python3 -B bench/results/presentation/verify.py` to replay the
+[protocol](../../runtime/#worker-retirement) on the same M4 Pro. All four
+records now include the final observation and exit verdict. Both lanes in
+each pair held CPU ticks and context switches constant from settlement
+through the ten-minute checkpoint to the end. The scheduler control still
+fails even though its six threads slept. The three joinable revisions
+returned to one blocked main thread. The desktop CI job rejects short runs,
+extra CPU or switches, RSS growth and a changed verdict.
+
+Queue | Threads after 8 h | Attached RSS at rest in bytes | Attached RSS at end in bytes
+---|---:|---:|---:
+[scheduler](scheduler.jsonl) | 6 | 3,850,240 | 2,834,432
+[joined](joined.jsonl) | 1 | 3,047,424 | 2,228,224
+[reserved](reserved.jsonl) | 1 | 3,063,808 | 2,244,608
+[inline](inline.jsonl) | 1 | 3,047,424 | 3,031,040
+
+These process counters cover the isolated worker burst. They cannot
+establish idle wake attribution for a windowed app or another OS.
+
 ## Missing evidence
 
 The local Mac lacked a usable Metal device. The first four hosted Mac runs failed
