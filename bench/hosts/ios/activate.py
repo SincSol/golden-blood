@@ -3,7 +3,6 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import time
 
 APP = "org.goldenblood.sceneprobe"
@@ -14,7 +13,8 @@ def sim(*args, timeout=60):
 
 
 def check(log, expected):
-    for _ in range(30):
+    markers = []
+    for _ in range(60):
         if log.exists():
             markers = [s for s in log.read_text(errors="replace").splitlines() if s.startswith("GBProbe ")]
             if markers == expected:
@@ -23,7 +23,7 @@ def check(log, expected):
             if markers != expected[:len(markers)]:
                 raise RuntimeError("Out-of-order lifecycle callback")
         time.sleep(0.5)
-    raise RuntimeError("Missing " + expected[-1])
+    raise RuntimeError(f"Missing {expected[-1]} after {len(markers)} confirmed markers")
 
 
 def run(app):
@@ -38,18 +38,18 @@ def run(app):
     try:
         sim("bootstatus", device, "-b", timeout=240)
         sim("install", device, app)
-        with tempfile.TemporaryDirectory() as tmp:
-            log = Path(tmp) / "scene.log"
-            first = sim("launch", "--stderr=" + str(log), device, APP)
-            expected = ["GBProbe active 1"]
-            check(log, expected)
-            sim("launch", device, "com.apple.Preferences")
-            expected.append("GBProbe background")
-            check(log, expected)
-            if first != sim("launch", device, APP):
-                raise RuntimeError("The scene process restarted")
-            expected.append("GBProbe restored 1 stale-rejected 2")
-            check(log, expected)
+        data = Path(sim("get_app_container", device, APP, "data"))
+        log = data / "Documents/scene.log"
+        first = sim("launch", device, APP)
+        expected = ["GBProbe " + s for s in ("entry", "connecting", "visible", "observing", "active 1")]
+        check(log, expected)
+        sim("launch", device, "com.apple.Preferences")
+        expected.append("GBProbe background")
+        check(log, expected)
+        if first != sim("launch", device, APP):
+            raise RuntimeError("The scene process restarted")
+        expected.append("GBProbe restored 1 stale-rejected 2")
+        check(log, expected)
     finally:
         subprocess.run(["xcrun", "simctl", "shutdown", device], timeout=60)
         sim("delete", device)
