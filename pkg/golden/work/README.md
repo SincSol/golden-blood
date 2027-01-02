@@ -45,3 +45,10 @@ on desktop and Wasm and builds into unsigned phone libraries. Zero active slots
 after join is an application invariant. Blood may retain its own system threads
 and allocator pages. Physical idle wake, thread retirement and eight-hour process
 memory require separate paired traces in #38. No device claim from a cross-build.
+
+The [eight-hour Mac comparisons](../../../bench/results/presentation/#eight-hour-worker-retirement)
+cover the isolated pool. On Windows, the [paired check](../../../bench/runtime/windows_workers.ps1)
+fails on any new surviving thread in either process, including the control.
+Two extra threads in both lanes in [one run](https://github.com/SincSol/golden-blood/actions/runs/53202284084/job/164751974719)
+did not recur in the [repeat](https://github.com/SincSol/golden-blood/actions/runs/53202614045/job/164752999642).
+Their origin remains unknown. Keep the zero-retained-thread check active.

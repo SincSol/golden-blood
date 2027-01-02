@@ -15,7 +15,7 @@ import compare as browser
 def worker_checkpoints():
     for name, expected in (("scheduler", 6), ("joined", 1), ("reserved", 1), ("inline", 1)):
         rows = [json.loads(line) for line in (HERE / (name + ".jsonl")).read_text().splitlines()]
-        sizes, baseline, checkpoint = rows
+        sizes, baseline, checkpoint, final, verdict = rows
         if checkpoint["elapsed_ns"] < 600_000_000_000:
             raise ValueError("Short idle sample")
         for lane in ("bare", "burst"):
@@ -30,6 +30,17 @@ def worker_checkpoints():
         required = ["retained or active workers"] if name == "scheduler" else []
         if faults != required:
             raise ValueError(f"{name} expected {required}, observed {faults}")
+        if final["elapsed_ns"] < 28_800_000_000_000 or final["elapsed_ns"] <= checkpoint["elapsed_ns"]:
+            raise ValueError("Missing eight-hour observation")
+        for lane in ("bare", "burst"):
+            first, last = baseline["settled"][lane], final["end"][lane]
+            if last["rss"] > first["rss"] or any(first[k] != last[k] for k in
+                                                  ("cpu_units", "switches", "threads", "running")):
+                raise ValueError(f"{name} idle drift in {lane}")
+        observed = violations(baseline["before"], baseline["settled"], final["end"], binary)
+        if observed != required or verdict != {"short_run": False, "observed_violations": observed}:
+            raise ValueError(f"{name} eight-hour result disagrees with the saved verdict")
+        print(name, "eight-hour RSS change", final["end"]["burst"]["rss"] - data["burst"]["rss"])
         print(name, "RSS delta", data["burst"]["rss"] - data["bare"]["rss"],
               "size delta", binary["burst"] - binary["bare"])
 
