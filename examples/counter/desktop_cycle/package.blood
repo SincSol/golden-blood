@@ -1,0 +1,11 @@
+Package {
+    name: "desktop_cycle"
+    caps: []
+    deps: [
+        Dep { name: "ui", allow_ffi: true }
+        Dep { name: "ui.app" }
+        Dep { name: "counter.logic" }
+        Dep { name: "golden.contract" }
+        Dep { name: "golden.lifetime" }
+    ]
+}

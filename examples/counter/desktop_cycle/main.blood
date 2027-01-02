@@ -1,0 +1,55 @@
+namespace desktop_cycle
+
+priv fn update(mut state: counter.logic.Counter, move _action: u64, mut _commands: ui.Cmds<u64>) {
+    let _ = counter.logic.increment(mut state)
+}
+
+priv fn turn(mut runner: ui.app.Runner<u64, u64>, mut state: counter.logic.Counter) needs { ui.WindowHost } {
+    let _ = runner.next(mut state,
+        { _, mut shell => shell.window(1u64, "Counter", 480.0, 320.0) },
+        { _, model, mut view =>
+            let n = counter.logic.value(model)
+            view.button("increment", "Count $n", 1u64)
+        }, update)
+}
+
+priv fn send(mut runner: ui.app.Runner<u64, u64>, mut state: counter.logic.Counter,
+             session: golden.lifetime.Session, lease: golden.contract.Token) -> bool needs { ui.WindowHost } {
+    golden.lifetime.active(session, lease) && runner.send(mut state, 1u64, 1u64, update)
+}
+
+/// The same native runner owns the window before and after hiding it.
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        let runner = ui.app.Runner.open<u64, u64>()
+        defer runner.close()
+        runner.set_idle_wait_ms(0u64)
+        let state = counter.logic.initial()
+        let owner = golden.lifetime.session()
+        let old = golden.lifetime.connect(mut owner, 1u64) ?? { return 10 }
+        turn(mut runner, mut state)
+        let handle = runner.window_handle(1u64)
+        if handle == 0u64 || !runner.is_open(1u64) { return 11 }
+        if !send(mut runner, mut state, owner, old) { return 12 }
+        turn(mut runner, mut state)
+        if counter.logic.value(state) != 1u64 { return 13 }
+        if !golden.lifetime.disconnect(mut owner, old) { return 14 }
+        if ui.WindowHost.set_visible(handle, 0u64) != 1u64 { return 15 }
+        turn(mut runner, mut state)
+        if send(mut runner, mut state, owner, old) { return 16 }
+        if ui.WindowHost.set_visible(handle, 1u64) != 1u64 { return 17 }
+        let fresh = golden.lifetime.connect(mut owner, 1u64) ?? { return 18 }
+        turn(mut runner, mut state)
+        if runner.window_handle(1u64) != handle || counter.logic.value(state) != 1u64 { return 19 }
+        if send(mut runner, mut state, owner, old) { return 20 }
+        if !send(mut runner, mut state, owner, fresh) { return 21 }
+        turn(mut runner, mut state)
+        if counter.logic.value(state) != 2u64 { return 22 }
+        if !golden.lifetime.close(mut owner, fresh) { return 23 }
+        runner.request_quit()
+        if !runner.should_exit() { return 24 }
+        runner.close()
+        if send(mut runner, mut state, owner, fresh) || runner.is_open(1u64) { return 25 }
+        0
+    }
+}
