@@ -16,7 +16,7 @@ DIGEST = {
 }
 
 
-# Only the zrowui 0.4.1 scratch workspace uses the partner compiler.
+# The legacy zrowui and RaktUI probes share this compiler.
 # https://github.com/anomalyco/blood/releases/tag/v0.0.28
 PARTNER = {
     "macos-arm64": "67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1",
@@ -25,13 +25,24 @@ PARTNER = {
 }
 
 
-def install(root, archive=None, *, partner=False):
+# Isolated desktop candidate. Release asset digests at
+# https://github.com/anomalyco/blood/releases/tag/v0.0.29
+DESKTOP = {
+    "macos-arm64": "f9d08c66232ecf20ac9b57653e9556fd1f21e956e72cae2ba7cf829e303e7e86",
+    "linux-x86_64": "9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083",
+    "windows-x86_64": "d171ec135ccffc0ef69a218c25bcb349578775ad614adc26799cbc832d1388bb",
+}
+
+
+def install(root, archive=None, *, partner=False, desktop=False):
     version = "0.0.28" if partner else VERSION
     os_name = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
     cpu = platform.machine().lower().replace("amd64", "x86_64")
     host = f"{os_name}-{cpu}"
     suffix = "zip" if os_name == "windows" else "tar.gz"
     expected = (PARTNER if partner else DIGEST)[host]
+    if desktop:
+        version, expected = "0.0.29", DESKTOP[host]
     dest = Path(tempfile.mkdtemp(dir=root, prefix="blood-"))
     if archive is None:
         filename = f"blood-{version}-{host}.{suffix}"
@@ -55,7 +66,8 @@ def install(root, archive=None, *, partner=False):
 
 if __name__ == "__main__":
     partner = sys.argv[1:] == ["--zrowui"]
-    local = Path(sys.argv[1]) if not partner and len(sys.argv) == 2 else None
-    folder = install(os.environ["RUNNER_TEMP"], local, partner=partner)
+    desktop = sys.argv[1:] == ["--zrowui-desktop"]
+    local = Path(sys.argv[1]) if not (partner or desktop) and len(sys.argv) == 2 else None
+    folder = install(os.environ["RUNNER_TEMP"], local, partner=partner, desktop=desktop)
     with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as output:
         print(folder, file=output)

@@ -1,0 +1,13 @@
+namespace zloop_probe
+
+pub fn main() -> u8 {
+    provide { zrowui_ui.Native, std.sys.Host } {
+        let owner = golden.contract.port()
+        if !(golden.contract.attach(mut owner, 1u64, 1u32, false) is .Ok) { return 73 }
+        let .Some(lease) = golden.contract.token(owner) else { return 74 }
+        defer { let _ = golden.contract.detach(mut owner, lease) }
+        scene({ mut state =>
+            (golden.contract.wake(owner, lease) is .Ok) && counter.logic.increment(mut state)
+        })
+    }
+}

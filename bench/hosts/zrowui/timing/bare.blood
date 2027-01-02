@@ -1,0 +1,7 @@
+namespace zloop_probe
+
+pub fn main() -> u8 {
+    provide { zrowui_ui.Native, std.sys.Host } {
+        scene({ mut state => counter.logic.increment(mut state) })
+    }
+}

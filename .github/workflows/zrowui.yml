@@ -77,3 +77,61 @@ jobs:
         run: python3 -B bench/hosts/zrowui/run.py upstream
       - name: Verify show, hide, veto, queued counter update and close
         run: python3 -B bench/hosts/zrowui/run.py upstream --counter
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      BLOOD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py --zrowui-desktop
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: StringNick/zrowui
+          ref: 7551bce07010544c372d83884d40560842f34341
+          path: upstream
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: e81cbcb1b714fe58b5f7105029795fb684385674
+          path: partner-blood
+      - name: Prepare local first-party source
+        shell: bash
+        run: |
+          git -C partner-blood tag v0.0.29
+          echo "BLOOD_PKG_OFFICIAL_REPO=$(python3 -c 'import pathlib; print(pathlib.Path("partner-blood").resolve())')" >> "$GITHUB_ENV"
+      - name: Install Linux headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libharfbuzz-dev libfreetype-dev libfontconfig1-dev libwayland-dev libxkbcommon-dev weston mesa-vulkan-drivers
+      - name: Open, update and retire a native window
+        env:
+          GOLDEN_RUNNER: ${{ runner.environment }}
+        if: runner.os != 'Linux'
+        run: python3 -B bench/hosts/zrowui/run.py upstream --timings
+      - name: Open, update and retire on Wayland
+        env:
+          GOLDEN_RUNNER: ${{ runner.environment }}
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)" WAYLAND_DISPLAY=golden-test
+          weston --backend=headless-backend.so --socket="$WAYLAND_DISPLAY" --idle-time=0 &
+          compositor=$!
+          trap 'kill "$compositor" || true' EXIT
+          for i in {1..50}; do
+            if test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"; then break; fi
+            sleep 0.1
+          done
+          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+          python3 -B bench/hosts/zrowui/run.py upstream --timings

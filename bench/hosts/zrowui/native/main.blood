@@ -1,0 +1,63 @@
+namespace zloop_probe
+
+priv struct Model {
+    state: counter.logic.Counter
+    seen: u64 = 0u64
+}
+
+impl zrowui_ui.Windows<u32, u32> for Model {
+    fn windows(s: Model) -> Vec<zrowui_ui.Window<u32>> {
+        let n = counter.logic.value(s.state)
+        [zrowui_ui.Window.new<u32>(1u32, "Count $n").size(320.0f32, 200.0f32)]
+    }
+    fn view(mut s: Model, _id: u32, _screen: zrowui_host.Screen) -> zrowui_ui.View<u32> {
+        let n = counter.logic.value(s.state)
+        s.seen = n + 1u64
+        zrowui_ui.text<u32>("Count $n", zrowui_ui.Style.new().font_size(18.0f32))
+    }
+    fn update(mut s: Model, from: Option<u32>, move msg: u32, move _ev: zrowui_ui.UiEvent, mut _d: zrowui_ui.WindowDesk<u32>) {
+        if from.is_none() && msg == 1u32 { let _ = counter.logic.increment(mut s.state) }
+    }
+    fn closed(mut _s: Model, _id: u32, mut desk: zrowui_ui.WindowDesk<u32>) { desk.leave() }
+}
+
+priv struct Driver {
+    port: golden.contract.Port
+    lease: golden.contract.Token
+    result: u32
+    stage: u32 = 0u32
+}
+
+priv fn turn(mut d: Driver, mut s: Model, mut desk: zrowui_ui.WindowDesk<u32>, mut _w: zrowui_ui.Watches) -> bool {
+    if d.stage == 0u32 {
+        d.stage = 1u32
+        let _ = desk.host.after(100u32)
+    } else if d.stage == 1u32 && s.seen == 1u64 {
+        if !(golden.contract.wake(d.port, d.lease) is .Ok) { desk.leave(); return false }
+        zrowui_ui.Windows.update(mut s, .None, d.result, zrowui_ui.UiEvent.empty(), mut desk)
+        d.stage = 2u32
+        let _ = desk.host.after(100u32)
+        return true
+    } else if d.stage == 2u32 && s.seen == 2u64 && counter.logic.value(s.state) == 1u64 {
+        if golden.contract.detach(mut d.port, d.lease) is .Ok { d.stage = 3u32 }
+        desk.leave()
+    }
+    false
+}
+
+priv fn complete(move n: u32) -> u32 { n + 1u32 }
+
+pub fn main() -> u8 {
+    provide { zrowui_ui.Native, std.sys.Host, std.sys.Threads.Live } {
+        let port = golden.contract.port()
+        if !(golden.contract.attach(mut port, 1u64, 1u32, false) is .Ok) { return 61 }
+        let .Some(lease) = golden.contract.token(port) else { return 62 }
+        let .Ok(worker) = std.sys.Thread.spawn(0u32, complete) else { return 63 }
+        let d = Driver { port: move port, lease, result: std.sys.Thread.join(move worker) }
+        let rc = zrowui_ui.run_windows_with<Model, u32, u32, Driver>(
+            Model { state: counter.logic.initial() }, mut d, turn)
+        if rc != 0i32 { return 64 }
+        if d.stage != 3u32 || !(golden.contract.wake(d.port, d.lease) is .Stale) { return 65 }
+        0
+    }
+}

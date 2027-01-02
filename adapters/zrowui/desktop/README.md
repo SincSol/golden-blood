@@ -29,3 +29,33 @@ passed the entire WindowSet trace. The initial attempt using WindowStage
 failed opening or drawing a frame. This fixture does not prove native
 visibility, graphics output or frame costs. Keep interactive desktop
 support planned until all three real windows pass.
+
+## Isolated native candidate
+
+The [newer macOS source](https://github.com/StringNick/zrowui/blob/7551bce07010544c372d83884d40560842f34341/pkg/platform_macos/c/window_view.inc)
+guards the macOS 27 corner declarations. The candidate has its own
+[Blood 0.0.29 pin](https://github.com/StringNick/zrowui/blob/7551bce07010544c372d83884d40560842f34341/workspace.blood).
+Keep the earlier 0.0.28 contract lane intact. Check out the candidate at
+7551bce07010544c372d83884d40560842f34341, set BLOOD_PKG_OFFICIAL_REPO
+to a clean Blood v0.0.29 checkout and run
+`python3 -B bench/hosts/zrowui/run.py /path/to/candidate --native`
+inside a graphical session. Use Wayland with Vulkan on Linux.
+
+The [native test](../../../bench/hosts/zrowui/native/main.blood) calls
+run_windows_with and refuses the headless link fallback. Prepare a worker
+result before the loop. Deliver it only after the first view callback.
+Observe the updated count in a second view before retiring the lease and
+requesting exit. Reject a late wake after return. A nonzero host status,
+timeout or missing update fails the check. View callbacks alone cannot
+certify compositor presentation or timing.
+
+On a hosted desktop, `--timings` also runs the same 20-pair
+[submission comparison](../../../bench/runtime/desktop_pair.py) as
+Blood UI. The [single-window scene](../../../bench/hosts/zrowui/timing/scene.blood)
+uses [WindowWatch](https://github.com/StringNick/zrowui/blob/7551bce07010544c372d83884d40560842f34341/pkg/zrowui_ui/watch.blood)
+to wait for the first native submission and for one more after each of
+12 increments. Time each dispatch separately. Only the attached app
+imports the contract and checks the wake lease. The driver times process
+launch to the first reported submission and the subsequent 12 turns.
+Keep the same 20 ms startup allowance, 10 µs p95 dispatch limit and
+16,666,667 ns late threshold. A submission can precede actual display.
