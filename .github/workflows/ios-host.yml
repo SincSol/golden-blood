@@ -54,3 +54,9 @@ jobs:
           python3 -B bench/hosts/ios/trace.py --self-test
           python3 -B bench/hosts/ios/unsigned.py blood-src zrowui
           python3 -B bench/hosts/ios/counter.py blood-src
+      - name: Build the unsigned simulator counter and verify scene restoration
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+        run: |
+          python3 -B bench/hosts/ios/counter.py blood-src --simulator "$RUNNER_TEMP/GBProbe.app"
+          python3 -B bench/hosts/ios/activate.py "$RUNNER_TEMP/GBProbe.app"

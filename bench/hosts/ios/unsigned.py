@@ -12,9 +12,9 @@ UI = COMMON + " CoreVideo ImageIO IOSurface"
 ZROW = COMMON + " UserNotifications LocalAuthentication PhotosUI Network"
 
 
-def link(cc, path, sources, frameworks, expected, absent):
+def link(cc, path, sources, frameworks, expected, absent, entry=FIXTURE):
     flags = [item for name in frameworks.split() for item in ("-framework", name)]
-    subprocess.run([*cc, "-Wl,-no_adhoc_codesign", *sources, FIXTURE, *flags, "-o", path], check=True)
+    subprocess.run([*cc, "-Wl,-no_adhoc_codesign", *sources, entry, *flags, "-o", path], check=True)
     if "LC_CODE_SIGNATURE" in output("xcrun", "otool", "-l", path):
         raise ValueError("Unexpected code signature")
     names = output("xcrun", "nm", "-jU", path).splitlines()

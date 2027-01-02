@@ -38,3 +38,20 @@ three surface exports and the two expected classes. Before linking, the
 staged host test delivers a new epoch, rejects a stale event and checks
 that a closed page cannot receive more input. It uses a link-only main. Notification
 delivery, visible restoration and device budgets still require a live host.
+
+## Simulator scene probe
+
+For a separate, unsigned simulator bundle, pass
+`--simulator /new/path/GBProbe.app` to the counter command. The bundle
+uses a UIKit scene delegate instead of the link fixture and the same
+Blood view and state. The linker disables ad hoc signing. Check for one
+entry point, 13 owner symbols, no partner delegates and no code signature.
+
+On a disposable Mac with an installed iOS 26 runtime, run
+`python3 -B bench/hosts/ios/activate.py /new/path/GBProbe.app`.
+This creates a new iPhone 16 simulator. It checks the first action,
+opens Settings to background the counter and brings back the same
+process. The retained action must be refused before a new action
+advances the preserved count to two. Only the created simulator is
+removed. No signing keys, developer accounts or physical phones are used.
+These checks do not measure first display, missed frames or dispatch time.
