@@ -1,4 +1,4 @@
-"""Replay the ten-minute Android process and Chrome tree observations."""
+"""Replay the ten-minute mobile process and Chrome tree observations."""
 import json
 
 from window_idle import HERE, number
@@ -46,7 +46,52 @@ def load(name):
     return json.loads((HERE / f"idle-{name}.json").read_text())["rows"]
 
 
+def chrome_memory(rows):
+    result = compare("chrome", rows)
+    for edge in ("before_memory", "after_memory"):
+        bare, attached = [r[edge] for r in rows]
+        for row in (bare, attached):
+            if number(row, "renderers") != 3 or number(row, "unavailable") != 0:
+                raise ValueError("Incomplete renderer comparison")
+            if number(row, "renderer_pss", 1) > number(row, "tree_pss", 1):
+                raise ValueError("Renderer contribution exceeds the whole tree")
+        result[edge] = {key: attached[key] - bare[key] for key in ("tree_pss", "renderer_pss")}
+    return result
+
+
+def ios_memory(rows):
+    if [r["lane"] for r in rows] != ["bare", "attached"]:
+        raise ValueError("Invalid simulator pair")
+    for row in rows:
+        number(row, "elapsed_ns", 600_000_000_000)
+        number(row, "executable_bytes", 1)
+        for edge in ("before", "after"):
+            number(row[edge], "rss", 1)
+            number(row[edge], "footprint", 1)
+        for key in ("package_wakes", "interrupt_wakes", "cpu_ticks"):
+            if number(row["after"], key) < number(row["before"], key):
+                raise ValueError("Simulator counter reset")
+    bare, attached = rows
+    result = {"added_bytes": attached["executable_bytes"] - bare["executable_bytes"]}
+    for key in ("rss", "footprint"):
+        result[key] = [attached[edge][key] - bare[edge][key] for edge in ("before", "after")]
+    for key in ("package_wakes", "interrupt_wakes", "cpu_ticks"):
+        result[key] = [row["after"][key] - row["before"][key] for row in rows]
+    return result
+
+
 def replay():
+    ios = ios_memory(json.loads((HERE.parent / "ios/idle.json").read_text())["rows"])
+    if ios != dict(added_bytes=3872, rss=[4898816, 46776320], footprint=[-16320, -65472],
+                   package_wakes=[0, 0], interrupt_wakes=[0, 0], cpu_ticks=[307963, 0]):
+        raise ValueError("Changed iOS process costs")
+    print("iOS Simulator, over final RSS threshold", ios)
+    chrome = chrome_memory(load("chrome-pss"))
+    if chrome != dict(start_delta=28733440, end_delta=28782592, cpu_ms=[740, 680],
+                      before_memory=dict(tree_pss=3645440, renderer_pss=-16224256),
+                      after_memory=dict(tree_pss=2251776, renderer_pss=-16329728)):
+        raise ValueError("Changed Chrome RSS or proportional cost")
+    print("Chrome repeat, over RSS threshold", chrome)
     check_workers(load("windows-control"))
     expected = {
         "android": dict(start_delta=602112, end_delta=528384, cpu_ms=[10, 0]),

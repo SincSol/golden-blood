@@ -1,0 +1,43 @@
+{
+  "job": 165059007126,
+  "rows": [
+    {
+      "lane": "bare",
+      "executable_bytes": 2973704,
+      "before": {
+        "cpu_ticks": 11961251,
+        "package_wakes": 0,
+        "interrupt_wakes": 57,
+        "rss": 136691712,
+        "footprint": 18060736
+      },
+      "after": {
+        "cpu_ticks": 12269214,
+        "package_wakes": 0,
+        "interrupt_wakes": 57,
+        "rss": 42795008,
+        "footprint": 18273728
+      },
+      "elapsed_ns": 600108249125
+    },
+    {
+      "lane": "attached",
+      "executable_bytes": 2977576,
+      "before": {
+        "cpu_ticks": 16670042,
+        "package_wakes": 2,
+        "interrupt_wakes": 58,
+        "rss": 141590528,
+        "footprint": 18044416
+      },
+      "after": {
+        "cpu_ticks": 16670042,
+        "package_wakes": 2,
+        "interrupt_wakes": 58,
+        "rss": 89571328,
+        "footprint": 18208256
+      },
+      "elapsed_ns": 600026068958
+    }
+  ]
+}

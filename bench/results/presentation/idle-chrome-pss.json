@@ -1,0 +1,53 @@
+{
+  "job": 165051890704,
+  "rows": [
+    {
+      "lane": "bare",
+      "module_bytes": 0,
+      "elapsed_ns": 600006680331,
+      "processes": 11,
+      "ticks_per_second": 100,
+      "cpu_ticks": 74,
+      "before_rss": 1067843584,
+      "after_rss": 1097486336,
+      "before_memory": {
+        "renderers": 3,
+        "renderer_rss": 375955456,
+        "renderer_pss": 130898944,
+        "tree_pss": 390589440,
+        "unavailable": 0
+      },
+      "after_memory": {
+        "renderers": 3,
+        "renderer_rss": 377311232,
+        "renderer_pss": 130266112,
+        "tree_pss": 416106496,
+        "unavailable": 0
+      }
+    },
+    {
+      "lane": "attached",
+      "module_bytes": 2827,
+      "elapsed_ns": 600006930152,
+      "processes": 11,
+      "ticks_per_second": 100,
+      "cpu_ticks": 68,
+      "before_rss": 1096577024,
+      "after_rss": 1126268928,
+      "before_memory": {
+        "renderers": 3,
+        "renderer_rss": 362016768,
+        "renderer_pss": 114674688,
+        "tree_pss": 394234880,
+        "unavailable": 0
+      },
+      "after_memory": {
+        "renderers": 3,
+        "renderer_rss": 363720704,
+        "renderer_pss": 113936384,
+        "tree_pss": 418358272,
+        "unavailable": 0
+      }
+    }
+  ]
+}

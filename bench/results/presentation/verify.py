@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "bench/runtime"))
 import desktop_pair
+import simulator_idle
 import window_idle
 import host_idle
 from workers import violations
@@ -139,6 +140,7 @@ def verify(name):
 if __name__ == "__main__":
     replay_loop()
     replay_android()
+    simulator_idle.replay()
     window = window_summary([json.loads(line) for line in (HERE / "mac-window.jsonl").read_text().splitlines()])
     if window != {
         "bare": dict(dev_bytes=8532001, max_end_rss=96567296, cpu_units=60004, switches=53),

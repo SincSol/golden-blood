@@ -68,6 +68,28 @@ class Idle(unittest.TestCase):
         with self.assertRaises(ValueError):
             host_idle.check_workers(windows)
 
+    def test_partial_memory_readings_do_not_count_as_zero(self):
+        for change in (dict(renderers=2), dict(unavailable=1), dict(tree_pss=None),
+                       dict(renderer_pss=0), dict(tree_pss=1)):
+            rows = host_idle.load("chrome-pss")
+            rows[0]["before_memory"].update(change)
+            with self.assertRaises(ValueError):
+                host_idle.chrome_memory(rows)
+
+    def test_ios_clocks_and_footprint_are_independent(self):
+        bare, attached = copy.deepcopy(self.rows)
+        for row in (bare, attached):
+            row["executable_bytes"] = 12
+            for edge in ("before", "after"):
+                row[edge]["footprint"] = 5
+        attached["after"].update(footprint=3, rss=20)
+        summary = host_idle.ios_memory([bare, attached])
+        self.assertEqual(summary["rss"], [0, 19])
+        self.assertEqual(summary["footprint"], [0, -2])
+        attached["before"]["package_wakes"] = 10
+        with self.assertRaises(ValueError):
+            host_idle.ios_memory([bare, attached])
+
     def test_activity_is_visible(self):
         self.rows[1]["after"].update(cpu_ticks=3, package_wakes=1, interrupt_wakes=2)
         result = summary("darwin", self.rows)
