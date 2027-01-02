@@ -444,26 +444,26 @@
   },
   {
     "variant": "zrowui",
-    "target": "linux",
-    "host": "ubuntu-24.04 Weston",
+    "target": "macos",
+    "host": "macos-26",
     "compiler": "0.0.29",
     "partner": "7551bce07010544c372d83884d40560842f34341",
-    "revision": "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+    "revision": "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
     "driver": null,
     "floor": null,
     "owner": null,
-    "summary": "native link, worker increment, retire and stale wake",
+    "summary": "native worker update, stale rejection and 20 timed pairs",
     "evidence": [
       {
         "kind": "build",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334676",
         "tuple": [
           "zrowui",
-          "linux",
-          "ubuntu-24.04 Weston",
+          "macos",
+          "macos-26",
           "0.0.29",
           "7551bce07010544c372d83884d40560842f34341",
-          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
           null,
           null,
           null
@@ -471,14 +471,14 @@
       },
       {
         "kind": "wake",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334676",
         "tuple": [
           "zrowui",
-          "linux",
-          "ubuntu-24.04 Weston",
+          "macos",
+          "macos-26",
           "0.0.29",
           "7551bce07010544c372d83884d40560842f34341",
-          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
           null,
           null,
           null
@@ -486,14 +486,29 @@
       },
       {
         "kind": "shutdown",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334676",
         "tuple": [
           "zrowui",
-          "linux",
-          "ubuntu-24.04 Weston",
+          "macos",
+          "macos-26",
           "0.0.29",
           "7551bce07010544c372d83884d40560842f34341",
-          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "submission",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334676",
+        "tuple": [
+          "zrowui",
+          "macos",
+          "macos-26",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
           null,
           null,
           null
@@ -507,22 +522,22 @@
     "host": "windows-2025",
     "compiler": "0.0.29",
     "partner": "7551bce07010544c372d83884d40560842f34341",
-    "revision": "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+    "revision": "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
     "driver": null,
     "floor": null,
     "owner": null,
-    "summary": "native link, worker increment, retire and stale wake",
+    "summary": "native worker update, stale rejection and 20 timed pairs",
     "evidence": [
       {
         "kind": "build",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334537",
         "tuple": [
           "zrowui",
           "windows",
           "windows-2025",
           "0.0.29",
           "7551bce07010544c372d83884d40560842f34341",
-          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
           null,
           null,
           null
@@ -530,14 +545,14 @@
       },
       {
         "kind": "wake",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334537",
         "tuple": [
           "zrowui",
           "windows",
           "windows-2025",
           "0.0.29",
           "7551bce07010544c372d83884d40560842f34341",
-          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
           null,
           null,
           null
@@ -545,14 +560,103 @@
       },
       {
         "kind": "shutdown",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334537",
         "tuple": [
           "zrowui",
           "windows",
           "windows-2025",
           "0.0.29",
           "7551bce07010544c372d83884d40560842f34341",
-          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "submission",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334537",
+        "tuple": [
+          "zrowui",
+          "windows",
+          "windows-2025",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "zrowui",
+    "target": "linux",
+    "host": "ubuntu-24.04 Weston",
+    "compiler": "0.0.29",
+    "partner": "7551bce07010544c372d83884d40560842f34341",
+    "revision": "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "native worker update, stale rejection and 20 timed pairs",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334665",
+        "tuple": [
+          "zrowui",
+          "linux",
+          "ubuntu-24.04 Weston",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "wake",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334665",
+        "tuple": [
+          "zrowui",
+          "linux",
+          "ubuntu-24.04 Weston",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "shutdown",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334665",
+        "tuple": [
+          "zrowui",
+          "linux",
+          "ubuntu-24.04 Weston",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "submission",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279368376/job/164998334665",
+        "tuple": [
+          "zrowui",
+          "linux",
+          "ubuntu-24.04 Weston",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "c45aa6d8572a17acf57c8db85f7434f9f24a3258",
           null,
           null,
           null
