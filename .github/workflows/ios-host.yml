@@ -25,6 +25,7 @@ jobs:
           persist-credentials: false
       - run: python3 -B bench/hosts/ios/trace.py --self-test
       - run: python3 -B bench/hosts/ios/test_activate.py
+      - run: python3 -B bench/hosts/ios/test_timing.py
 
   ownership:
     runs-on: macos-26
@@ -62,3 +63,23 @@ jobs:
         run: |
           python3 -B bench/hosts/ios/counter.py blood-src --simulator "$RUNNER_TEMP/GBProbe.app"
           python3 -B bench/hosts/ios/activate.py "$RUNNER_TEMP/GBProbe.app"
+
+  submission-pairs:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: blood-src
+      - run: python3 tools/ci/blood.py
+      - name: Compare two unsigned counter bundles on one simulator
+        env:
+          GOLDEN_RUNNER: ${{ runner.environment }}
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+        run: python3 -B bench/hosts/ios/timing.py blood-src

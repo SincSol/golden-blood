@@ -1,0 +1,26 @@
+namespace counter.ios
+
+// Only in the paired harness. Follow the Android probe's typed dispatch boundary.
+@export("gb_scene_step")
+pub fn step(handle: u64, epoch: u64) -> u64 {
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return std.u64.MAX }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
+    provide { std.sys.Clock.Live } {
+        let start = std.sys.Clock.now()
+        let accepted = dispatch(mut slot, epoch)
+        let elapsed = std.sys.Clock.now() - start
+        if accepted { elapsed } else { std.u64.MAX }
+    }
+}
+
+test "the measurement cannot bypass a retired epoch or apply an increment twice" {
+    let h = open()
+    let first = resume(h, 1u64)
+    assert step(h, first) != std.u64.MAX && count(h) == 1u64
+    assert pause(h, first)
+    let next = resume(h, 1u64)
+    assert step(h, first) == std.u64.MAX && count(h) == 1u64
+    assert step(h, next) != std.u64.MAX && count(h) == 2u64
+    assert pause(h, next) && release(h)
+    assert step(h, next) == std.u64.MAX
+}

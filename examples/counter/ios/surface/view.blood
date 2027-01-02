@@ -3,11 +3,11 @@ namespace counter.ios
 @derive(Copy)
 enum Action { Increment }
 
-struct Model { owner: u64, epoch: u64 }
+struct Model { owner: u64, epoch: u64, snapshot: u64 = 0u64 }
 
 impl ui.App<Action> for Model {
     fn draw(s: Model, mut v: ui.View<Action>) {
-        let n = read_count(s.owner)
+        let n = s.snapshot
         v.col("counter", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut row =>
             row.button("increment", "Count $n", .Increment)
         }
@@ -45,6 +45,13 @@ pub fn deliver(handle: u64, epoch: u64, kind: u32, mods: u32, a: i32, b: i32, no
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
     ui.ios.route(mut p.surface.window, mut p.model, ev)
     if kind == ui.engine.EV_TICK {
+        // Read once after routing. All draws within this frame share the value,
+        // including additional layout passes. The next tick sees external actions.
+        let n = read_count(p.model.owner)
+        if p.model.snapshot != n {
+            p.surface.window.invalidate()
+            p.model.snapshot = n
+        }
         provide { ui.WindowHost } { p.surface.frame(p.model, handle) }
     }
     p.surface.requests(0u32, false)

@@ -44,12 +44,12 @@ static void mark(const char *line) {
                      controller:(BloodViewController *)self.window.rootViewController]) abort();
         mark("observing");
         _first = [_counter incrementAction];
-        if (!_first() || _counter.count != 1) abort();
+        if (_first != [_counter incrementAction] || !_first() || _counter.count != 1) abort();
         mark("active 1");
     } else if (_paused) {
         if (_first() || _counter.count != 1) abort();
         BOOL (^next)(void) = [_counter incrementAction];
-        if (!next() || _counter.count != 2) abort();
+        if (next == _first || !next() || _counter.count != 2) abort();
         mark("restored 1 stale-rejected 2");
         _paused = NO;
     }

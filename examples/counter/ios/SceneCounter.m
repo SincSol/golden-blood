@@ -36,7 +36,13 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
     if (!NSThread.isMainThread || !handle || handle != liveSurface) return 0;
     GBSceneCounter *owner = sampleOwner;
     if (!owner || !sampleController) return 0;
-    return gb_view_event(handle, [owner surfaceEpoch], kind, mods, a, b, now);
+    uint64_t epoch = [owner surfaceEpoch];
+    uint32_t requests = gb_view_event(handle, epoch, kind, mods, a, b, now);
+#ifdef GB_TIMING
+    extern uint32_t measureTurn(GBSceneCounter *, uint64_t, uint32_t);
+    requests |= measureTurn(owner, epoch, kind);
+#endif
+    return requests;
 }
 
 @implementation GBSceneCounter {
@@ -45,6 +51,7 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
     __weak UIWindowScene *_scene;
     __weak BloodViewController *_controller;
     BOOL _observing;
+    BOOL (^_action)(void);
 }
 
 - (instancetype)init {
@@ -101,8 +108,10 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
 }
 
 - (void)pause:(NSNotification *)note {
-    if (_observing && note.object == _scene && _epoch && gb_scene_pause(_owner, _epoch))
+    if (_observing && note.object == _scene && _epoch && gb_scene_pause(_owner, _epoch)) {
+        _action = nil;
         _epoch = 0;
+    }
 }
 
 - (void)lost:(NSNotification *)note {
@@ -111,14 +120,28 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
 
 - (BOOL (^)(void))incrementAction {
     NSAssert(NSThread.isMainThread, @"Scene actions belong to the main thread");
+    if (!_epoch) return ^BOOL { return NO; };
+    if (_action) return _action;
     __weak GBSceneCounter *weakOwner = self;
     const uint64_t epoch = _epoch;
-    return ^BOOL {
+    _action = ^BOOL {
+        if (!NSThread.isMainThread) return NO;
         GBSceneCounter *owner = weakOwner;
-        if (!NSThread.isMainThread || !owner || !epoch || !owner->_scene ||
-            owner->_controller.viewIfLoaded.window.windowScene != owner->_scene) return NO;
+        if (!owner || owner->_epoch != epoch) return NO;
+        UIWindowScene *scene = owner->_scene;
+        if (!scene || owner->_controller.viewIfLoaded.window.windowScene != scene) return NO;
+#ifdef GB_TIMING
+        // The paired simulator build also times this same dispatch inside Blood.
+        extern void recordDispatch(uint64_t);
+        uint64_t elapsed = gb_scene_step(owner->_owner, epoch);
+        if (elapsed == UINT64_MAX) return NO;
+        recordDispatch(elapsed);
+        return YES;
+#else
         return gb_scene_increment(owner->_owner, epoch);
+#endif
     };
+    return _action;
 }
 
 - (uint64_t)count {
@@ -134,6 +157,7 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
         if (!retired) return;
         _epoch = 0;
     }
+    _action = nil;
     [NSNotificationCenter.defaultCenter removeObserver:self];
     _observing = NO;
     _controller = nil;
