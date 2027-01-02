@@ -227,9 +227,28 @@ traces, preserving the initial small-build miss, and checks the Android
 receipt using the emulator gate. A successful replay means the verdicts
 were reproduced. It cannot turn the failures into target certification.
 
+## Visible starter on macOS
+
+On an M4 Pro running macOS 26.6.2 with Metal, the
+[window probe](../../runtime/#short-macos-window-comparison) used Blood
+0.0.30 and [the generated starter at 6bac3ca](https://github.com/SincSol/golden-blood/tree/6bac3ca/templates/counter).
+Both apps kept a visible window across each five-second interval.
+The [four pairs](mac-window.jsonl) followed one discarded warmup per lane.
+
+Measurement | Bare | Attached | Difference
+---|---:|---:|---:
+Maximum end RSS in bytes | 96,567,296 | 96,780,288 | +212,992
+Development executable bytes | 8,532,001 | 8,534,129 | +2,128
+Process CPU units across all intervals | 60,004 | 64,089 | +4,085
+Context switches across all intervals | 53 | 48 | −5
+
+The largest within-pair RSS increase was 360,448 bytes. Both processes
+used CPU. This five-second observation cannot separate the framework
+from the host and OS or replace longer idle and stripped-size tests.
+
 ## Missing evidence
 
-The local Mac lacked a usable Metal device. The first four hosted Mac runs failed
+The initial Mac run lacked a usable Metal device. The first four hosted Mac runs failed
 different limits. Android rotation has emulator evidence only. iOS timing remains UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
 and size comparisons per target before closing #38. Keep mobile signing
 outside this benchmark.

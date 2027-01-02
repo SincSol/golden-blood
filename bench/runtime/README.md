@@ -128,3 +128,28 @@ snapshots after it ends. Fail on any surviving new thread even if another
 thread has left. Only counts, final working set, elapsed milliseconds and
 the change in CPU time in 100 ns units enter the log. The five-second
 sample cannot establish wake attribution or long-run memory stability.
+
+## Short macOS window comparison
+
+Build the CLI with `blood build --dev --frozen golden_cli.main -o /path/to/golden`.
+Use Blood 0.0.30 and set BLOOD_PKG_OFFICIAL_REPO to its clean tagged
+checkout. From the repository root on a graphical Mac, run
+`python3 -B bench/runtime/mac_pair.py /path/to/golden --live`.
+Keep the desktop stationary and leave the counter alone. Save the eight
+JSON lines after the build messages. The driver opens ten windows, one
+at a time. Each is a fresh process. Both starters have the same package
+lock and counter logic. Only the attached one uses Golden Blood.
+
+One warmup per lane precedes four alternating pairs. After two seconds
+[visible.swift](visible.swift) checks for the test PID's normal, onscreen
+window at least 480 by 320 points. It never saves titles or pixels. Wait
+one more second, read PROC_PIDTASKINFO, wait five seconds, read again,
+then require the window still onscreen. Only the launched process is
+terminated. This does not test normal close. No click is sent. Keep these
+observations separate from the X11 click test and the worker-only soak.
+
+Record raw process CPU counter units, context switches, RSS in bytes and
+unstripped development file size. Neither a switch nor a CPU increment
+identifies its cause. They include the OS and Blood UI. This short sample
+cannot certify zero attributable wakeups or CPU over ten minutes, eight-hour
+growth, stripped size or the cost of any one adapter call.
