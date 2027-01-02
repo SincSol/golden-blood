@@ -51,6 +51,7 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
     __weak UIWindowScene *_scene;
     __weak BloodViewController *_controller;
     BOOL _observing;
+    BOOL (^_action)(void);
 }
 
 - (instancetype)init {
@@ -107,8 +108,10 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
 }
 
 - (void)pause:(NSNotification *)note {
-    if (_observing && note.object == _scene && _epoch && gb_scene_pause(_owner, _epoch))
+    if (_observing && note.object == _scene && _epoch && gb_scene_pause(_owner, _epoch)) {
+        _action = nil;
         _epoch = 0;
+    }
 }
 
 - (void)lost:(NSNotification *)note {
@@ -117,14 +120,19 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
 
 - (BOOL (^)(void))incrementAction {
     NSAssert(NSThread.isMainThread, @"Scene actions belong to the main thread");
+    if (!_epoch) return ^BOOL { return NO; };
+    if (_action) return _action;
     __weak GBSceneCounter *weakOwner = self;
     const uint64_t epoch = _epoch;
-    return ^BOOL {
+    _action = ^BOOL {
+        if (!NSThread.isMainThread) return NO;
         GBSceneCounter *owner = weakOwner;
-        if (!NSThread.isMainThread || !owner || !epoch || !owner->_scene ||
-            owner->_controller.viewIfLoaded.window.windowScene != owner->_scene) return NO;
+        if (!owner || owner->_epoch != epoch) return NO;
+        UIWindowScene *scene = owner->_scene;
+        if (!scene || owner->_controller.viewIfLoaded.window.windowScene != scene) return NO;
         return gb_scene_increment(owner->_owner, epoch);
     };
+    return _action;
 }
 
 - (uint64_t)count {
@@ -140,6 +148,7 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
         if (!retired) return;
         _epoch = 0;
     }
+    _action = nil;
     [NSNotificationCenter.defaultCenter removeObserver:self];
     _observing = NO;
     _controller = nil;

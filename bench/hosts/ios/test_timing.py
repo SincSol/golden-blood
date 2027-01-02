@@ -34,6 +34,20 @@ class Submissions(unittest.TestCase):
             timing.measure("test", {"bare": "a", "attached": "b"})
         self.assertEqual(lanes, ["attached", "bare"] + ["bare", "attached", "attached", "bare"] * 10)
 
+    def test_uncached_dispatch_failure(self):
+        path = Path(__file__).resolve().parents[2] / "results/ios/uncached.json"
+        record = timing.json.loads(path.read_text())
+        for pair in record["pairs"]:
+            for lane in ("bare", "attached"):
+                timing.validate(pair[lane])
+        summary = timing.desktop_pair.compare(record["pairs"])
+        self.assertEqual(record["summary"], summary)
+        self.assertEqual(summary["dispatch_p95_ns"], 63_250)
+        self.assertEqual(summary["added_late"], 2)
+        for field in ("dispatch_p95_ns", "added_late"):
+            with self.assertRaises(RuntimeError):
+                timing.desktop_pair.check(dict(summary, **{field: 0}))
+
     def test_old_launch_cannot_pass(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(timing, "sim") as sim, \
                 patch.object(timing.time, "sleep"):

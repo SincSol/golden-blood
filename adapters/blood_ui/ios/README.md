@@ -79,3 +79,16 @@ including capture and lease validation. The same monotonic clock measures
 the 12 submission intervals. Exclude simulator boot, installation,
 process creation and pre-main loader work. This measures callback return,
 not compositor scanout or physical device latency.
+
+The [first run](https://github.com/SincSol/golden-blood/actions/runs/53284103280/job/165020225925)
+recorded [20 pairs](../../../bench/results/ios/uncached.json). First
+submission p95 was 495.804 ms bare and 372.271 ms attached. Dispatch
+p95 was 44.250 and 63.250 µs respectively. Late intervals increased
+from 115 to 117. Both dispatch and pacing failed. The replay must
+continue to reject this sample.
+
+The next build keeps one increment action per active epoch. It still
+checks the live owner, controller and scene on each use. The test holds
+the old block across a pause, checks reuse before pausing and requires
+a different block after restoration. Timing still includes the lookup
+and call in both lanes. Cache lifetime ends on pause or disconnect.
