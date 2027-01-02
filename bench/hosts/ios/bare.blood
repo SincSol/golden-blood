@@ -1,0 +1,55 @@
+namespace counter.ios
+
+// Same controller ABI and shared state. This lane has no Golden Blood packages.
+priv struct Bare {
+    state: counter.logic.Counter,
+    epoch: u64,
+    active: bool,
+}
+
+@export("gb_scene_open")
+pub fn open() -> u64 {
+    std.hot.box_new<Bare>(Bare { state: counter.logic.initial(), epoch: 0u64, active: false })
+}
+
+@export("gb_scene_resume")
+pub fn resume(handle: u64, id: u64) -> u64 {
+    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return 0u64 }
+    defer { std.hot.box_put<Bare>(handle, move slot) }
+    if id == 0u64 || slot.active || slot.epoch == std.u64.MAX { return 0u64 }
+    slot.epoch += 1u64
+    slot.active = true
+    slot.epoch
+}
+
+@export("gb_scene_increment")
+pub fn increment(handle: u64, epoch: u64) -> bool { apply_increment(handle, epoch) }
+
+fn apply_increment(handle: u64, epoch: u64) -> bool {
+    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return false }
+    defer { std.hot.box_put<Bare>(handle, move slot) }
+    slot.active && slot.epoch == epoch && counter.logic.increment(mut slot.state)
+}
+
+@export("gb_scene_pause")
+pub fn pause(handle: u64, epoch: u64) -> bool {
+    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return false }
+    defer { std.hot.box_put<Bare>(handle, move slot) }
+    if !slot.active || slot.epoch != epoch { return false }
+    slot.active = false
+    true
+}
+
+@export("gb_scene_count")
+pub fn count(handle: u64) -> u64 { read_count(handle) }
+
+fn read_count(handle: u64) -> u64 {
+    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return 0u64 }
+    defer { std.hot.box_put<Bare>(handle, move slot) }
+    counter.logic.value(slot.state)
+}
+
+@export("gb_scene_drop")
+pub fn release(handle: u64) -> bool {
+    std.hot.try_box_drop<Bare>(handle)
+}

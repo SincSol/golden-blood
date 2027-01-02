@@ -52,15 +52,19 @@ def diagnose(pid):
             continue
 
 
-def run(app):
+def create_device():
     runtimes = json.loads(sim("list", "runtimes", "-j"))["runtimes"]
     ios = [r for r in runtimes if r["isAvailable"] and r["name"].startswith("iOS 26.")]
     if not ios:
         raise RuntimeError("No installed iOS 26 simulator")
     runtime = max(ios, key=lambda r: tuple(map(int, r["version"].split("."))))
     print(runtime["name"], runtime["buildversion"], flush=True)
-    device = sim("create", "GoldenBloodProbe", "com.apple.CoreSimulator.SimDeviceType.iPhone-16",
+    return sim("create", "GoldenBloodProbe", "com.apple.CoreSimulator.SimDeviceType.iPhone-16",
                  runtime["identifier"])
+
+
+def run(app):
+    device = create_device()
     pid = None
     try:
         sim("bootstatus", device, "-b", timeout=360)

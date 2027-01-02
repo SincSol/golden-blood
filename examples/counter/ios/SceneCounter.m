@@ -36,7 +36,13 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
     if (!NSThread.isMainThread || !handle || handle != liveSurface) return 0;
     GBSceneCounter *owner = sampleOwner;
     if (!owner || !sampleController) return 0;
-    return gb_view_event(handle, [owner surfaceEpoch], kind, mods, a, b, now);
+    uint64_t epoch = [owner surfaceEpoch];
+    uint32_t requests = gb_view_event(handle, epoch, kind, mods, a, b, now);
+#ifdef GB_TIMING
+    extern uint32_t measureTurn(GBSceneCounter *, uint64_t, uint32_t);
+    requests |= measureTurn(owner, epoch, kind);
+#endif
+    return requests;
 }
 
 @implementation GBSceneCounter {

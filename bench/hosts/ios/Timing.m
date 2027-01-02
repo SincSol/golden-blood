@@ -1,0 +1,79 @@
+// This entry is only linked into disposable simulator measurements.
+#import "SceneCounter.h"
+#import "BloodViewController.h"
+#include <time.h>
+
+static uint64_t start, first, previous, frames[12], calls[12];
+static unsigned indexNow;
+static BOOL done;
+
+static uint64_t nanos(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
+
+// Pinned BloodViewController.m maps Tick and WantsFrame to 1.
+// Keep the link active only until the thirteenth foreground submission.
+uint32_t measureTurn(GBSceneCounter *owner, uint64_t epoch, uint32_t kind) {
+    if (done) return 0;
+    if (kind != 1 || !epoch) return 1;
+    uint64_t now = nanos();
+    if (owner.count != indexNow) abort();
+    if (!indexNow) first = now - start;
+    else frames[indexNow - 1] = now - previous;
+    previous = now;
+    if (indexNow < 12) {
+        uint64_t before = nanos();
+        BOOL (^increment)(void) = [owner incrementAction];
+        if (!increment()) abort();
+        calls[indexNow++] = nanos() - before;
+        return 1;
+    }
+    done = YES;
+    NSMutableArray *intervals = [NSMutableArray array], *dispatch = [NSMutableArray array];
+    for (int i = 0; i < 12; i++) {
+        [intervals addObject:@(frames[i])];
+        [dispatch addObject:@(calls[i])];
+    }
+    NSDictionary *sample = @{@"first_ns":@(first), @"frame_ns":intervals, @"dispatch_ns":dispatch};
+    NSData *data = [NSJSONSerialization dataWithJSONObject:sample options:0 error:nil];
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/turns.json"];
+    if (![data writeToFile:path atomically:YES]) abort();
+    return 0;
+}
+
+@interface ProbeApp : UIResponder <UIApplicationDelegate>
+@end
+@implementation ProbeApp
+@end
+
+@interface ProbeScene : UIResponder <UIWindowSceneDelegate>
+@property(nonatomic, strong) UIWindow *window;
+@end
+
+@implementation ProbeScene {
+    GBSceneCounter *_counter;
+}
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session
+      options:(UISceneConnectionOptions *)options {
+    _counter = [GBSceneCounter new];
+    self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+    self.window.rootViewController = [_counter makeController];
+    [self.window makeKeyAndVisible];
+}
+
+- (void)sceneDidBecomeActive:(UIScene *)scene {
+    if (![_counter observe:(UIWindowScene *)scene
+                 controller:(BloodViewController *)self.window.rootViewController]) abort();
+}
+
+- (void)sceneDidDisconnect:(UIScene *)scene {
+    [_counter disconnect];
+    self.window = nil;
+}
+@end
+
+int main(int argc, char **argv) {
+    start = nanos();
+    @autoreleasepool {
+        return UIApplicationMain(argc, argv, nil, NSStringFromClass(ProbeApp.class));
+    }
+}

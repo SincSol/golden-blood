@@ -21,6 +21,7 @@ impl ui.App<Action> for Model {
 struct Page {
     surface: ui.ios.Surface<Action>,
     model: Model,
+    drawn: u64 = 0u64,
 }
 
 @export("gb_view_open")
@@ -45,6 +46,12 @@ pub fn deliver(handle: u64, epoch: u64, kind: u32, mods: u32, a: i32, b: i32, no
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
     ui.ios.route(mut p.surface.window, mut p.model, ev)
     if kind == ui.engine.EV_TICK {
+        // An external scene action can change the counter between ticks.
+        let n = read_count(p.model.owner)
+        if p.drawn != n {
+            p.surface.window.invalidate()
+            p.drawn = n
+        }
         provide { ui.WindowHost } { p.surface.frame(p.model, handle) }
     }
     p.surface.requests(0u32, false)

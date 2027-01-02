@@ -55,3 +55,27 @@ process. The retained action must be refused before a new action
 advances the preserved count to two. Only the created simulator is
 removed. No signing keys, developer accounts or physical phones are used.
 These checks do not measure first display, missed frames or dispatch time.
+
+## Paired foreground submissions
+
+The [unsigned lifecycle run](https://github.com/SincSol/golden-blood/actions/runs/53281678575/job/165005640223)
+on iPhone 16 Simulator, iOS 26.5, restored a count of one in the same
+process. The old action was refused and the next action reached two.
+
+The separate [timing job](../../../bench/hosts/ios/timing.py) installs two
+unsigned apps on one fresh simulator. Both use the same controller,
+shared counter, surface, callbacks and counter input sequence. The
+[baseline](../../../bench/hosts/ios/bare.blood) keeps its own counter and
+epoch. Its manifest omits all Golden Blood dependencies. The attached
+lane uses the normal scene binding. The timed entry requests the next
+display tick until the counter reaches twelve. Only the test build
+links that entry. Save the JSON records from the hosted job.
+
+Discard one launch per lane and alternate the next 20 pairs. Use the
+desktop limits of 20 ms added p95, 10 µs p95 dispatch and no increase in
+intervals above 16,666,667 ns. Time from entry to the first foreground
+tick returning from the Blood surface. Time each increment separately,
+including capture and lease validation. The same monotonic clock measures
+the 12 submission intervals. Exclude simulator boot, installation,
+process creation and pre-main loader work. This measures callback return,
+not compositor scanout or physical device latency.
