@@ -12,6 +12,31 @@ sys.path.insert(0, str(ROOT / "adapters/blood_ui/web"))
 import compare as browser
 
 
+def replay_loop():
+    sys.path.insert(0, str(ROOT / "bench/loop"))
+    from report import report
+    folder = HERE.parent / "macos-arm64/lifecycle"
+    for scale in ("small", "growth"):
+        for step in ("check", "test", "build", "repeat/build", "repeat/reload"):
+            sub, _, command = step.rpartition("/")
+            path = folder / sub / f"{scale}-{command}.jsonl"
+            result = report([json.loads(line) for line in path.read_text().splitlines()])
+            expected = not (scale == "small" and step == "build")
+            if (result["pairs"] != 30 or result["command"] != command or result["target"] != "macos"
+                    or result["within_budget"] != expected):
+                raise ValueError(f"Changed loop verdict or missing pairs in {path.name}")
+            print(scale, step, result)
+
+
+def replay_android():
+    sys.path.insert(0, str(ROOT / "bench/hosts/android"))
+    import results
+    path = ROOT / "bench/hosts/android/api35.jsonl"
+    summary = results.summarize([json.loads(line) for line in path.read_text().splitlines()])
+    results.check(summary)
+    print("Android API 35", summary)
+
+
 def worker_checkpoints():
     for name, expected in (("scheduler", 6), ("joined", 1), ("reserved", 1), ("inline", 1)):
         rows = [json.loads(line) for line in (HERE / (name + ".jsonl")).read_text().splitlines()]
@@ -53,7 +78,7 @@ def verify(name):
         gate = browser.check
     else:
         summary = desktop_pair.compare(record["pairs"])
-    controls = {"windows-initial", "windows-lazy", "windows-before-inline",
+    controls = {"windows-main", "windows-initial", "windows-lazy", "windows-before-inline",
                 "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue"}
     if name.startswith("macos-"):
         for pair in record["pairs"]:
@@ -74,9 +99,11 @@ def verify(name):
 
 
 if __name__ == "__main__":
+    replay_loop()
+    replay_android()
     worker_checkpoints()
     for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch",
                    "macos-queue", "windows-initial", "windows-lazy", "windows",
-                   "macos-lazy", "windows-before-inline", "macos-inline",
+                   "macos-lazy", "windows-before-inline", "windows-main", "macos-inline",
                    "linux-inline", "windows-inline"):
         verify(target)
