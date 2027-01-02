@@ -445,40 +445,55 @@
   {
     "variant": "zrowui",
     "target": "linux",
-    "host": "ubuntu-24.04",
-    "compiler": "0.0.28",
-    "partner": "82a923a3f997e45214d17cb4e84adb0e420b96d8",
-    "revision": "deb1b580befd375df5540a94638f2af1bc26c6c9",
+    "host": "ubuntu-24.04 Weston",
+    "compiler": "0.0.29",
+    "partner": "7551bce07010544c372d83884d40560842f34341",
+    "revision": "2e331682521ed84c64c3644f7e09f1e1c463bb29",
     "driver": null,
     "floor": null,
     "owner": null,
-    "summary": "WindowSet and queued close, rendering disabled",
+    "summary": "native link, worker increment, retire and stale wake",
     "evidence": [
       {
         "kind": "build",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618820",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677",
         "tuple": [
           "zrowui",
           "linux",
-          "ubuntu-24.04",
-          "0.0.28",
-          "82a923a3f997e45214d17cb4e84adb0e420b96d8",
-          "deb1b580befd375df5540a94638f2af1bc26c6c9",
+          "ubuntu-24.04 Weston",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
           null,
           null,
           null
         ]
       },
       {
-        "kind": "simulation",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618820",
+        "kind": "wake",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677",
         "tuple": [
           "zrowui",
           "linux",
-          "ubuntu-24.04",
-          "0.0.28",
-          "82a923a3f997e45214d17cb4e84adb0e420b96d8",
-          "deb1b580befd375df5540a94638f2af1bc26c6c9",
+          "ubuntu-24.04 Weston",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "shutdown",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677",
+        "tuple": [
+          "zrowui",
+          "linux",
+          "ubuntu-24.04 Weston",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
           null,
           null,
           null
@@ -490,39 +505,54 @@
     "variant": "zrowui",
     "target": "windows",
     "host": "windows-2025",
-    "compiler": "0.0.28",
-    "partner": "82a923a3f997e45214d17cb4e84adb0e420b96d8",
-    "revision": "deb1b580befd375df5540a94638f2af1bc26c6c9",
+    "compiler": "0.0.29",
+    "partner": "7551bce07010544c372d83884d40560842f34341",
+    "revision": "2e331682521ed84c64c3644f7e09f1e1c463bb29",
     "driver": null,
     "floor": null,
     "owner": null,
-    "summary": "WindowSet via reduced headless link",
+    "summary": "native link, worker increment, retire and stale wake",
     "evidence": [
       {
         "kind": "build",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618511",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027",
         "tuple": [
           "zrowui",
           "windows",
           "windows-2025",
-          "0.0.28",
-          "82a923a3f997e45214d17cb4e84adb0e420b96d8",
-          "deb1b580befd375df5540a94638f2af1bc26c6c9",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
           null,
           null,
           null
         ]
       },
       {
-        "kind": "simulation",
-        "job": "https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618511",
+        "kind": "wake",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027",
         "tuple": [
           "zrowui",
           "windows",
           "windows-2025",
-          "0.0.28",
-          "82a923a3f997e45214d17cb4e84adb0e420b96d8",
-          "deb1b580befd375df5540a94638f2af1bc26c6c9",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "shutdown",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027",
+        "tuple": [
+          "zrowui",
+          "windows",
+          "windows-2025",
+          "0.0.29",
+          "7551bce07010544c372d83884d40560842f34341",
+          "2e331682521ed84c64c3644f7e09f1e1c463bb29",
           null,
           null,
           null
@@ -715,6 +745,50 @@
           "0.0.30",
           "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
           "6709e78c36fadb1ef041c9afb827d47064672f66",
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "blood-ui",
+    "target": "android",
+    "host": "ubuntu-24.04 Android NDK r27d",
+    "compiler": "0.0.30",
+    "partner": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+    "revision": "d99ddec66f7ec4fa7e0088043295ae842dbe3cc9",
+    "driver": null,
+    "floor": null,
+    "owner": null,
+    "summary": "unsigned APK and offline timing replay",
+    "evidence": [
+      {
+        "kind": "build",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279141364/job/164997580731",
+        "tuple": [
+          "blood-ui",
+          "android",
+          "ubuntu-24.04 Android NDK r27d",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "d99ddec66f7ec4fa7e0088043295ae842dbe3cc9",
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "kind": "replay",
+        "job": "https://github.com/SincSol/golden-blood/actions/runs/53279141364/job/164997580731",
+        "tuple": [
+          "blood-ui",
+          "android",
+          "ubuntu-24.04 Android NDK r27d",
+          "0.0.30",
+          "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+          "d99ddec66f7ec4fa7e0088043295ae842dbe3cc9",
           null,
           null,
           null
