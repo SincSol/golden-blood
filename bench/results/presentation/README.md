@@ -1,5 +1,7 @@
 # M1 counter measurements
 
+See [the six-platform report](../M1.md) for the combined verdict and newer phone and browser measurements.
+
 Blood 0.0.30, development settings, no plugins. The runs use the same
 counter logic in both lanes. Run `python3 -B bench/results/presentation/verify.py`
 to recompute the summaries from the stored samples. The verifier requires
