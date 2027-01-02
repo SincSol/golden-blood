@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "bench/runtime"))
 import desktop_pair
+import window_idle
 from workers import violations
 sys.path.insert(0, str(ROOT / "adapters/blood_ui/web"))
 import compare as browser
@@ -100,8 +101,22 @@ def verify(name):
         gate = browser.check
     else:
         summary = desktop_pair.compare(record["pairs"])
-    controls = {"windows-main", "windows-initial", "windows-lazy", "windows-before-inline",
+    controls = {"windows-current-b", "windows-main", "windows-initial", "windows-lazy", "windows-before-inline",
                 "macos-initial", "macos-repeat", "macos-dispatch", "macos-queue"}
+    if name.startswith("windows-current-"):
+        # Diagnostic only. The gate below must use the original, unadjusted frames.
+        for lane in ("bare", "attached"):
+            spans = []
+            for pair in record["pairs"]:
+                row = pair[lane]
+                if len(row["frame_ns"]) != 12 or len(row["dispatch_ns"]) != 12:
+                    raise ValueError("Missing Windows turn")
+                for frame, call in zip(row["frame_ns"], row["dispatch_ns"]):
+                    if not 0 <= call <= frame:
+                        raise ValueError("Invalid Windows timing")
+                    spans.append(frame - call)
+            if sum(t > 16_666_667 for t in spans) != summary["late"][lane]:
+                raise ValueError("Changed Windows dispatch attribution")
     if name.startswith("macos-"):
         for pair in record["pairs"]:
             for lane in ("bare", "attached"):
@@ -131,8 +146,9 @@ if __name__ == "__main__":
         raise ValueError("Changed Mac window results")
     print("mac-window", window)
     worker_checkpoints()
+    window_idle.replay()
     for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch",
                    "macos-queue", "windows-initial", "windows-lazy", "windows",
                    "macos-lazy", "windows-before-inline", "windows-main", "macos-inline",
-                   "linux-inline", "windows-inline"):
+                   "linux-inline", "windows-inline", "windows-current-a", "windows-current-b"):
         verify(target)

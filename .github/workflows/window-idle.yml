@@ -2,7 +2,7 @@ name: Paired window idle
 on:
   pull_request:
     branches: [main]
-    paths: [bench/runtime/desktop_idle.py, .github/workflows/window-idle.yml]
+    paths: [bench/runtime/desktop_idle.py, bench/runtime/browser_idle.py, bench/runtime/test_browser_idle.py, .github/workflows/window-idle.yml]
   workflow_dispatch:
 
 permissions:
@@ -63,3 +63,36 @@ jobs:
           else
             python3 -B bench/runtime/desktop_idle.py ./golden-cli.exe --live
           fi
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BLOOD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and install the pinned compiler
+        run: python3 tools/ci/blood.py
+      - name: Install LLVM 18.1.3 for wasm32
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18
+      - run: python3 -B bench/runtime/test_browser_idle.py
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: upstream
+      - name: Exercise the real ui.web surface with a deterministic browser turn
+        env:
+          BLOOD_WASM_LD: wasm-ld-18
+          BLOOD_CC: clang-18
+        run: python3 -B adapters/blood_ui/web/build.py upstream "$RUNNER_TEMP/preview"
+      - name: Observe each open counter in a separate Chrome profile
+        env:
+          GOLDEN_RUNNER: ${{ runner.environment }}
+        run: python3 -B bench/runtime/browser_idle.py "$RUNNER_TEMP/preview"

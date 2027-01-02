@@ -1,4 +1,5 @@
-# Observe only the two probe processes started here. Never capture user process data.
+# Observe only the three probe processes started here. Never capture user process data.
+param([switch] $ObserveTail)
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
@@ -55,18 +56,20 @@ try {
         blood build --dev --frozen "${name}_probe.main" -o $out
         if ($LASTEXITCODE -ne 0) { throw "Build failed for $name" }
     }
-    foreach ($name in "bare", "burst") {
-        $children[$name] = Start-BurstProbe (Join-Path $work "$name.exe")
+    # Keep one copy of the same bare executable blocked on the first marker.
+    foreach ($name in "bare", "burst", "waiting") {
+        $binary = if ($name -eq "waiting") { "bare" } else { $name }
+        $children[$name] = Start-BurstProbe (Join-Path $work "$binary.exe")
         Assert-BurstMarker $children[$name] "ready"
         $ready[$name] = Get-BurstSnapshot $children[$name]
     }
-    # Both probes block before admitting any work. Measure startup separately.
+    # All probes block before admitting any work. Measure startup separately.
     Start-Sleep -Seconds 8
-    foreach ($name in "bare", "burst") {
+    foreach ($name in $children.Keys) {
         $before[$name] = Get-BurstSnapshot $children[$name]
     }
-    foreach ($child in $children.Values) { Send-BurstByte $child }
-    foreach ($child in $children.Values) { Assert-BurstMarker $child "joined" }
+    foreach ($name in "bare", "burst") { Send-BurstByte $children[$name] }
+    foreach ($name in "bare", "burst") { Assert-BurstMarker $children[$name] "joined" }
     Start-Sleep -Seconds 8
     foreach ($name in $children.Keys) { $settled[$name] = Get-BurstSnapshot $children[$name] }
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -75,7 +78,7 @@ try {
     $final = @{}
     foreach ($name in $children.Keys) { $final[$name] = Get-BurstSnapshot $children[$name] }
     $faults = @()
-    foreach ($name in "bare", "burst") {
+    foreach ($name in "bare", "burst", "waiting") {
         $end = $final[$name]
         $old = $before[$name].threads
         $extra = @(Get-NewBurstThreads $old $settled[$name].threads $end.threads)
@@ -91,13 +94,34 @@ try {
             cpu100ns = $cpu
             elapsed_ms = $elapsed
         } | ConvertTo-Json -Compress
+        # The waiting control never participates in the paired verdict.
+        if ($name -eq "waiting") { continue }
         if ($extra.Count -gt 0) { $faults += "Unexpected surviving thread in $name" }
         if ($cpu -ne 0) { $faults += "Idle CPU time changed in $name" }
     }
     foreach ($sample in $settled, $final) {
         if ($sample.burst.rss - $sample.bare.rss -gt 5000000) { $faults += "Excess working set" }
     }
-    foreach ($name in "bare", "burst") {
+    if ($faults.Count -or $ObserveTail) {
+        # A later recovery must never erase the original failure.
+        Start-Sleep -Seconds 60
+        foreach ($name in "bare", "burst", "waiting") {
+            $late = Get-BurstSnapshot $children[$name]
+            $extra = @(Get-NewBurstThreads $before[$name].threads $settled[$name].threads $final[$name].threads)
+            [ordered]@{
+                lane = $name
+                tail_ms = $clock.ElapsedMilliseconds - $elapsed
+                surviving_extra = @($extra | Where-Object { $_ -in $late.threads }).Count
+                threads = $late.threads.Count
+                cpu100ns = $late.cpu100ns - $final[$name].cpu100ns
+                rss = $late.rss
+            } | ConvertTo-Json -Compress
+        }
+    }
+    # Let the waiting control complete the same workload only after the last sample.
+    Send-BurstByte $children.waiting
+    Assert-BurstMarker $children.waiting "joined"
+    foreach ($name in "bare", "burst", "waiting") {
         $child = $children[$name]
         Send-BurstByte $child
         if (-not $child.WaitForExit(10000) -or $child.ExitCode -ne 0) {

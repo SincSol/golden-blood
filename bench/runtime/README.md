@@ -114,9 +114,10 @@ to attribute any excess. Run `python3 -B bench/runtime/test_workers.py`
 to verify limit handling. The probe has no device or UI coverage.
 
 On Windows run `pwsh -NoProfile -File bench/runtime/windows_workers.ps1`.
-Build both executables before launching either child. Record both ready
-counts and leave both blocked for eight seconds before taking the
-pre-work snapshot. This separates startup from the first 128 requests.
+Build both executables first. Start one extra instance of the bare probe.
+Record all three ready counts and leave them blocked for eight seconds
+before taking the pre-work snapshot. Hold the third process at its ready
+marker throughout both bursts. It supplies a no-work control. This separates startup from the first 128 requests.
 [An earlier bare run](https://github.com/SincSol/golden-blood/actions/runs/53196486511/job/164733595897)
 went from four threads to six. It stopped before reporting the attached
 lane. The cause of those extra threads is UNVERIFIED. Collect both final
@@ -126,8 +127,12 @@ most 5 MB additional working set at both endpoints. Compare
 the thread identities inside each child before the burst with the two
 snapshots after it ends. Fail on any surviving new thread even if another
 thread has left. Only counts, final working set, elapsed milliseconds and
-the change in CPU time in 100 ns units enter the log. The five-second
-sample cannot establish wake attribution or long-run memory stability.
+the change in CPU time in 100 ns units enter the log. If the check fails, or if you pass
+`-ObserveTail`, keep all three processes blocked for another 60 seconds
+and report how many of the unexpected threads still exist. Run the third
+workload only after the last observation. Neither a late recovery nor
+the no-work control can excuse a failure. The five-second sample cannot
+establish wake attribution or long-run memory stability.
 
 ## Short macOS window comparison
 
@@ -174,3 +179,25 @@ window and reports processor time in 100 ns ticks and working set bytes.
 Never compare raw CPU ticks across OSes. A ten-minute result cannot
 establish eight-hour growth. Process counters alone cannot identify
 whether a wake came from the OS, renderer, app or framework.
+
+## Browser and Android idle checks
+
+The browser job builds the same WebAssembly surface as the normal web job.
+[The observation](browser_idle.py) opens a separate temporary Chrome profile
+per lane. The idle variant of the comparison page leaves the counter open
+after the twelfth increment. After 45 seconds of settling, leave the page
+untouched for ten minutes. Require an unchanged process tree and a visible
+count of twelve before closing. Compare driver and browser tree CPU ticks,
+summed RSS and the uncompressed bytes of the two additional modules.
+Summed RSS can double-count shared pages. Neither the host process costs
+nor this two-launch diagnostic certify a browser memory budget.
+Run `python3 -B bench/runtime/test_browser_idle.py` to exercise tree
+isolation, PID reuse, a short observation and a counter reset.
+
+On the dedicated API 35 emulator with the two [test packages](../hosts/android/)
+already installed, run `python3 -B bench/hosts/android/idle.py`. Require
+the original 13 presented frames and a foreground activity. After a
+ten-second settling period, read process CPU and RSS on both sides of a
+single ten-minute sleep. Check the PID and start time before comparing.
+The probe stops each test package after sampling. No signing, installation
+or system settings changes occur in the script.

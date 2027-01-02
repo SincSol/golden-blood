@@ -1,0 +1,61 @@
+{
+  "job": 165033411099,
+  "rows": [
+    {
+      "after": {
+        "cpu_ticks": 43,
+        "rss": 156377088,
+        "ticks_per_second": 100
+      },
+      "before": {
+        "cpu_ticks": 40,
+        "rss": 156377088,
+        "ticks_per_second": 100
+      },
+      "elapsed_ns": 600000110221,
+      "lane": "bare",
+      "logic_sha256": "4e883f4a7b65f02991a919e7da4ae959d7b7951b5806778caec54ecba55a6c48",
+      "stripped_dev_bytes": 2524112,
+      "target": "linux"
+    },
+    {
+      "after": {
+        "cpu_ticks": 16,
+        "rss": 145244160,
+        "ticks_per_second": 100
+      },
+      "before": {
+        "cpu_ticks": 12,
+        "rss": 145244160,
+        "ticks_per_second": 100
+      },
+      "elapsed_ns": 600000107318,
+      "lane": "attached",
+      "logic_sha256": "4e883f4a7b65f02991a919e7da4ae959d7b7951b5806778caec54ecba55a6c48",
+      "stripped_dev_bytes": 2527440,
+      "target": "linux"
+    }
+  ],
+  "summary": {
+    "cpu_ticks": {
+      "bare": 3,
+      "attached": 4
+    },
+    "ticks_per_second": 100,
+    "before_rss": {
+      "bare": 156377088,
+      "attached": 145244160
+    },
+    "after_rss": {
+      "bare": 156377088,
+      "attached": 145244160
+    },
+    "stripped_dev_bytes": {
+      "bare": 2524112,
+      "attached": 2527440
+    },
+    "added_before_rss": -11132928,
+    "added_after_rss": -11132928,
+    "added_stripped_dev_bytes": 3328
+  }
+}

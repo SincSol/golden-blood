@@ -35,7 +35,8 @@ for (let i = 0; i <= 12; i++) {
   input(t, 5, 0, 3840, 2560)
   if (!output.textContent.includes('Count ' + (i + 1))) throw Error('Missed increment')
 }
-close()
+if (location.hash === '#idle') window.closeCounter = close
+else close()
 const paint = performance.getEntriesByName('first-contentful-paint')[0]
 if (!paint || document.hidden) throw Error('Missing visible paint')
 window.receipt = { lane, stamps, paint: paint.startTime, text: output.textContent }

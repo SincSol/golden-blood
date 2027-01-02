@@ -59,7 +59,7 @@ def replay(request, root, js, url):
     check_budget(summary)
 
 
-def main(stage):
+def main(stage, observe=None):
     with tempfile.TemporaryDirectory() as tmp:
         public = Path(tmp) / "site"
         dest = public / "adapters/blood_ui/web"
@@ -71,7 +71,10 @@ def main(stage):
         shutil.copyfile(HERE.parents[1] / "contract/browser/turn.mjs", contract / "turn.mjs")
         shutil.copytree(stage / "pkg/ui/web/js", public / "js")
         shutil.copyfile(stage / "surface.wasm", public / "surface.wasm")
-        drive(public, "/adapters/blood_ui/web/browser.html", replay)
+        if observe is not None:
+            observe(public)
+        else:
+            drive(public, "/adapters/blood_ui/web/browser.html", replay)
 
 
 if __name__ == "__main__":
