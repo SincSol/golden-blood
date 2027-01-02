@@ -2,10 +2,10 @@ name: Offline desktop lifecycle
 on:
   pull_request:
     branches: [main]
-    paths: [bench/hosts/desktop_cycle.py, examples/counter/desktop_cycle/**, examples/counter/logic/**, adapters/contract/lifetime/**, adapters/contract/port.blood, pkg/golden/*.blood, .github/workflows/desktop-cycle.yml]
+    paths: [.gitattributes, bench/hosts/desktop_cycle.py, bench/hosts/logic_digest.py, bench/hosts/test_logic_digest.py, examples/counter/desktop_cycle/**, examples/counter/logic/**, adapters/contract/lifetime/**, adapters/contract/port.blood, pkg/golden/*.blood, .github/workflows/desktop-cycle.yml]
   push:
     branches: [main]
-    paths: [bench/hosts/desktop_cycle.py, examples/counter/desktop_cycle/**, examples/counter/logic/**, adapters/contract/lifetime/**, adapters/contract/port.blood, pkg/golden/*.blood, .github/workflows/desktop-cycle.yml]
+    paths: [.gitattributes, bench/hosts/desktop_cycle.py, bench/hosts/logic_digest.py, bench/hosts/test_logic_digest.py, examples/counter/desktop_cycle/**, examples/counter/logic/**, adapters/contract/lifetime/**, adapters/contract/port.blood, pkg/golden/*.blood, .github/workflows/desktop-cycle.yml]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - run: python3 -B bench/hosts/test_logic_digest.py
       - run: python3 tools/ci/blood.py
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:

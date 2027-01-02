@@ -20,6 +20,7 @@ members += ["pkg/ui/" + child for child in ("tokens", "authority", "doc", "hando
 members += ["pkg/preview", "logic"]
 (stage / "workspace.blood").write_text("Workspace { members: " + json.dumps(members) + " }\n")
 shutil.copytree(ROOT / "examples/counter/logic", stage / "logic")
+subprocess.run([sys.executable, "-B", ROOT / "bench/hosts/logic_digest.py", stage / "logic"], check=True)
 preview = stage / "pkg/preview"
 preview.mkdir()
 shutil.copyfile(source / "tools/ui-preview/frame.blood", preview / "frame.blood")

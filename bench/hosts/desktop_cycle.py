@@ -1,11 +1,12 @@
 """Exercise the offline cycle in a fresh checkout of the pinned UI host."""
-import hashlib
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+
+from logic_digest import report
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -27,8 +28,7 @@ def run(upstream, live):
             for path in (ROOT / source).glob("*.blood"):
                 if not path.stem.endswith("_tests"):
                     shutil.copyfile(path, dest / path.name)
-        digest = hashlib.sha256((root / "apps/logic/count.blood").read_bytes()).hexdigest()
-        print(sys.platform, "staged counter.logic SHA-256", digest, flush=True)
+        report(root / "apps/logic")
         exe = root / ("cycle.exe" if os.name == "nt" else "cycle")
         for args in (["check", "apps/desktop_cycle/main.blood"],
                      ["test", "apps/lifetime/session.blood"],

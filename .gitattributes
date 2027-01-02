@@ -1,0 +1,2 @@
+# Keep the shared offline counter byte-identical across all checkout platforms.
+examples/counter/logic/*.blood text eol=lf
