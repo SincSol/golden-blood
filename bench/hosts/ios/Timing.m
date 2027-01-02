@@ -3,9 +3,14 @@
 #import "BloodViewController.h"
 #include <time.h>
 
-static uint64_t start, first, previous, frames[12], calls[12];
-static unsigned indexNow;
+static uint64_t start, first, previous, frames[12], calls[12], callbacks[12];
+static unsigned indexNow, recorded;
 static BOOL done;
+
+void recordDispatch(uint64_t elapsed) {
+    if (recorded != indexNow || recorded >= 12) abort();
+    calls[recorded++] = elapsed;
+}
 
 static uint64_t nanos(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 
@@ -22,17 +27,20 @@ uint32_t measureTurn(GBSceneCounter *owner, uint64_t epoch, uint32_t kind) {
     if (indexNow < 12) {
         uint64_t before = nanos();
         BOOL (^increment)(void) = [owner incrementAction];
-        if (!increment()) abort();
-        calls[indexNow++] = nanos() - before;
+        if (!increment() || recorded != indexNow + 1) abort();
+        callbacks[indexNow++] = nanos() - before;
         return 1;
     }
     done = YES;
     NSMutableArray *intervals = [NSMutableArray array], *dispatch = [NSMutableArray array];
+    NSMutableArray *outer = [NSMutableArray array];
     for (int i = 0; i < 12; i++) {
         [intervals addObject:@(frames[i])];
         [dispatch addObject:@(calls[i])];
+        [outer addObject:@(callbacks[i])];
     }
-    NSDictionary *sample = @{@"first_ns":@(first), @"frame_ns":intervals, @"dispatch_ns":dispatch};
+    NSDictionary *sample = @{@"first_ns":@(first), @"frame_ns":intervals, @"dispatch_ns":dispatch,
+                             @"callback_ns":outer};
     NSData *data = [NSJSONSerialization dataWithJSONObject:sample options:0 error:nil];
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/turns.json"];
     if (![data writeToFile:path atomically:YES]) abort();

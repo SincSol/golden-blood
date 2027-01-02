@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[3]
 EXAMPLE = ROOT / "examples/counter/ios"
 
 
-def stage(source, root, bare=False):
+def stage(source, root, lane=None):
     for folder in ("std", "pkg"):
         shutil.copytree(source / folder, root / folder)
     (root / "workspace.blood").write_text('Workspace { members: ["std", "pkg/**", "apps/*"] }\n')
@@ -26,9 +26,12 @@ def stage(source, root, bare=False):
             if not path.stem.endswith("_tests"):
                 shutil.copyfile(path, dest / path.name)
     entry = EXAMPLE / "entry.blood"
-    if bare:
+    manifest = root / "apps/counter/package.blood"
+    if lane:
+        shutil.copyfile(Path(__file__).with_name("step.blood"), root / "apps/counter/step.blood")
+        manifest.write_text(manifest.read_text().replace("caps: []", "caps: [.Clock]"))
+    if lane == "bare":
         entry = Path(__file__).with_name("bare.blood")
-        manifest = root / "apps/counter/package.blood"
         original = manifest.read_text()
         if original.count('name: "golden.') != 2:
             raise ValueError("Unexpected simulator dependencies")
@@ -37,6 +40,8 @@ def stage(source, root, bare=False):
     shutil.copyfile(entry, root / "apps/counter/entry.blood")
     subprocess.run(["blood", "check", "apps/counter/view.blood"], cwd=root, check=True)
     subprocess.run(["blood", "test", "apps/counter/view.blood"], cwd=root, check=True)
+    if lane:
+        subprocess.run(["blood", "test", "apps/counter/step.blood"], cwd=root, check=True)
 
 
 def simulator_app(folder, cc, sources, exported, lane=None):
@@ -51,6 +56,7 @@ def simulator_app(folder, cc, sources, exported, lane=None):
     if lane:
         info["CFBundleIdentifier"] += "." + lane
         cc = [*cc, "-DGB_TIMING=1"]
+        exported = [*exported, "_gb_scene_step"]
     (folder / "Info.plist").write_bytes(plistlib.dumps(info))
     link([*cc, "-I", EXAMPLE], folder / "GBProbe", sources, UI,
          [*exported, "_OBJC_CLASS_$_ProbeScene", "_OBJC_CLASS_$_ProbeApp"],
@@ -62,7 +68,7 @@ def build(source, simulator=None, lane=None):
     ui = source / "pkg/ui"
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        stage(source, work, lane == "bare")
+        stage(source, work, lane)
         target = "ios-sim-arm64" if simulator else "ios-arm64"
         sdk = "iphonesimulator" if simulator else "iphoneos"
         triple = "arm64-apple-ios17.4" + ("-simulator" if simulator else "")

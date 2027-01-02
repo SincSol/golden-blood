@@ -130,7 +130,16 @@ static uint32_t receiveView(uint64_t handle, uint32_t kind, uint32_t mods,
         if (!owner || owner->_epoch != epoch) return NO;
         UIWindowScene *scene = owner->_scene;
         if (!scene || owner->_controller.viewIfLoaded.window.windowScene != scene) return NO;
+#ifdef GB_TIMING
+        // The paired simulator build also times this same dispatch inside Blood.
+        extern void recordDispatch(uint64_t);
+        uint64_t elapsed = gb_scene_step(owner->_owner, epoch);
+        if (elapsed == UINT64_MAX) return NO;
+        recordDispatch(elapsed);
+        return YES;
+#else
         return gb_scene_increment(owner->_owner, epoch);
+#endif
     };
     return _action;
 }

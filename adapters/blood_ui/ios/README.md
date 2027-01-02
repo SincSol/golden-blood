@@ -92,3 +92,28 @@ checks the live owner, controller and scene on each use. The test holds
 the old block across a pause, checks reuse before pausing and requires
 a different block after restoration. Timing still includes the lookup
 and call in both lanes. Cache lifetime ends on pause or disconnect.
+
+### Separate the host callback and the typed call
+
+The [cached run](https://github.com/SincSol/golden-blood/actions/runs/53287320319/job/165023622561)
+recorded [another 20 pairs](../../../bench/results/ios/cached.json).
+P95 for the whole callback was 42.792 µs bare and 47.542 µs attached.
+The two historical traces labelled that entire interval `dispatch_ns`.
+Both still fail replay. Neither recorded framework dispatch separately.
+
+For each new increment, record two nested durations. The controller
+measures `callback_ns` from action lookup through UIKit validation,
+the native transition, Blood handle access, the typed call and return.
+The [test export](../../../bench/hosts/ios/step.blood) measures
+`dispatch_ns` inside that very call, after acquiring the binding and
+before returning it. This follows the [Android step](../../../bench/hosts/android/frames/step.blood).
+It invokes the same dispatch function as the production export and the
+view. That function validates the generation, checks the active lease
+and increments the shared model. A second increment, missing reading,
+stale epoch or longer inner measurement fails the test.
+
+Keep the 10 µs absolute p95 ceiling for the 240 typed calls. Also fail
+if p95 for the entire callback increases by more than 10 µs versus the
+bare control. The difference between callback percentiles measures
+the change in the host distribution. It cannot replace the inner clock.
+The extra export and Clock grant exist only in the two timed bundles.

@@ -1,7 +1,7 @@
 namespace counter.ios
 
 // The embedding scene owns this handle. No native pointer crosses the ABI.
-priv struct Binding {
+struct Binding {
     scene: golden.ios_counter.Scene,
     current: Option<golden.contract.Token>,
     epoch: u64,
@@ -29,6 +29,10 @@ pub fn increment(handle: u64, epoch: u64) -> bool { apply_increment(handle, epoc
 fn apply_increment(handle: u64, epoch: u64) -> bool {
     let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
     defer { std.hot.box_put<Binding>(handle, move slot) }
+    dispatch(mut slot, epoch)
+}
+
+fn dispatch(mut slot: Binding, epoch: u64) -> bool {
     let token = slot.current ?? { return false }
     epoch == slot.epoch && golden.ios_counter.increment(mut slot.scene, token)
 }

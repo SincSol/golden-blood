@@ -1,7 +1,7 @@
 namespace counter.ios
 
 // Same controller ABI and shared state. This lane has no Golden Blood packages.
-priv struct Bare {
+struct Binding {
     state: counter.logic.Counter,
     epoch: u64,
     active: bool,
@@ -9,13 +9,13 @@ priv struct Bare {
 
 @export("gb_scene_open")
 pub fn open() -> u64 {
-    std.hot.box_new<Bare>(Bare { state: counter.logic.initial(), epoch: 0u64, active: false })
+    std.hot.box_new<Binding>(Binding { state: counter.logic.initial(), epoch: 0u64, active: false })
 }
 
 @export("gb_scene_resume")
 pub fn resume(handle: u64, id: u64) -> u64 {
-    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return 0u64 }
-    defer { std.hot.box_put<Bare>(handle, move slot) }
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return 0u64 }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
     if id == 0u64 || slot.active || slot.epoch == std.u64.MAX { return 0u64 }
     slot.epoch += 1u64
     slot.active = true
@@ -26,15 +26,19 @@ pub fn resume(handle: u64, id: u64) -> u64 {
 pub fn increment(handle: u64, epoch: u64) -> bool { apply_increment(handle, epoch) }
 
 fn apply_increment(handle: u64, epoch: u64) -> bool {
-    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return false }
-    defer { std.hot.box_put<Bare>(handle, move slot) }
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
+    dispatch(mut slot, epoch)
+}
+
+fn dispatch(mut slot: Binding, epoch: u64) -> bool {
     slot.active && slot.epoch == epoch && counter.logic.increment(mut slot.state)
 }
 
 @export("gb_scene_pause")
 pub fn pause(handle: u64, epoch: u64) -> bool {
-    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return false }
-    defer { std.hot.box_put<Bare>(handle, move slot) }
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return false }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
     if !slot.active || slot.epoch != epoch { return false }
     slot.active = false
     true
@@ -44,12 +48,12 @@ pub fn pause(handle: u64, epoch: u64) -> bool {
 pub fn count(handle: u64) -> u64 { read_count(handle) }
 
 fn read_count(handle: u64) -> u64 {
-    let .Some(slot) = std.hot.try_box_take<Bare>(handle) else { return 0u64 }
-    defer { std.hot.box_put<Bare>(handle, move slot) }
+    let .Some(slot) = std.hot.try_box_take<Binding>(handle) else { return 0u64 }
+    defer { std.hot.box_put<Binding>(handle, move slot) }
     counter.logic.value(slot.state)
 }
 
 @export("gb_scene_drop")
 pub fn release(handle: u64) -> bool {
-    std.hot.try_box_drop<Bare>(handle)
+    std.hot.try_box_drop<Binding>(handle)
 }

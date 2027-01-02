@@ -11,14 +11,24 @@ import timing
 class Submissions(unittest.TestCase):
     def setUp(self):
         self.row = dict(first_ns=70_000_000, frame_ns=[16_000_000] * 12,
-                        dispatch_ns=[1000] * 12)
+                        dispatch_ns=[1000] * 12, callback_ns=[30_000] * 12)
 
     def test_reject_bad_turns(self):
         timing.validate(self.row)
         for change in (dict(first_ns=0), dict(frame_ns=[1]), dict(dispatch_ns=[]),
-                       dict(dispatch_ns=[17_000_000] * 12)):
+                       dict(dispatch_ns=[17_000_000] * 12), dict(callback_ns=[999] * 12),
+                       dict(callback_ns=[])):
             with self.assertRaises(ValueError):
                 timing.validate(dict(self.row, **change))
+
+    def test_inner_and_outer_limits_are_independent(self):
+        pair = dict(bare=self.row, attached=dict(self.row, dispatch_ns=[10_000] * 12,
+                                                callback_ns=[40_000] * 12))
+        timing.check(timing.compare([pair] * 20))
+        for change in (dict(dispatch_ns=[10_001] * 12), dict(callback_ns=[40_001] * 12)):
+            result = timing.compare([dict(pair, attached=dict(pair["attached"], **change))] * 20)
+            with self.assertRaises(RuntimeError):
+                timing.check(result)
 
     def test_discard_warmup_then_alternate(self):
         lanes = []
@@ -39,7 +49,11 @@ class Submissions(unittest.TestCase):
         record = timing.json.loads(path.read_text())
         for pair in record["pairs"]:
             for lane in ("bare", "attached"):
-                timing.validate(pair[lane])
+                # These older rows only have the end-to-end clock.
+                row = pair[lane]
+                self.assertEqual(len(row["frame_ns"]), 12)
+                self.assertEqual(len(row["dispatch_ns"]), 12)
+                self.assertTrue(all(0 < n <= t for n, t in zip(row["dispatch_ns"], row["frame_ns"])))
         summary = timing.desktop_pair.compare(record["pairs"])
         self.assertEqual(record["summary"], summary)
         self.assertEqual(summary["dispatch_p95_ns"], 63_250)
@@ -47,6 +61,18 @@ class Submissions(unittest.TestCase):
         for field in ("dispatch_p95_ns", "added_late"):
             with self.assertRaises(RuntimeError):
                 timing.desktop_pair.check(dict(summary, **{field: 0}))
+
+    def test_cached_callback_failure(self):
+        path = Path(__file__).resolve().parents[2] / "results/ios/cached.json"
+        record = timing.json.loads(path.read_text())
+        summary = timing.desktop_pair.compare(record["pairs"])
+        self.assertEqual(record["summary"], summary)
+        self.assertEqual(summary["dispatch_p95_ns"], 47_542)
+        with self.assertRaises(RuntimeError):
+            timing.desktop_pair.check(summary)
+        # No historical sample can supply the nested measurements.
+        with self.assertRaises(ValueError):
+            timing.compare(record["pairs"])
 
     def test_old_launch_cannot_pass(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(timing, "sim") as sim, \

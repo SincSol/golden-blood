@@ -16,10 +16,11 @@ import desktop_pair
 def validate(row):
     if type(row["first_ns"]) is not int or row["first_ns"] <= 0:
         raise ValueError("Missing first foreground tick")
-    if len(row["frame_ns"]) != 12 or len(row["dispatch_ns"]) != 12:
+    if any(not isinstance(row.get(key), list) or len(row[key]) != 12
+           for key in ("frame_ns", "dispatch_ns", "callback_ns")):
         raise ValueError("Incomplete scene")
-    for span, call in zip(row["frame_ns"], row["dispatch_ns"]):
-        if type(span) is not int or type(call) is not int or not 0 < call <= span:
+    for span, call, callback in zip(row["frame_ns"], row["dispatch_ns"], row["callback_ns"]):
+        if any(type(v) is not int for v in (span, call, callback)) or not 0 < call <= callback <= span:
             raise ValueError("Invalid timing")
 
 
@@ -39,6 +40,23 @@ def sample(device, lane, path):
         sim("terminate", device, app)
 
 
+def compare(pairs):
+    for pair in pairs:
+        for lane in ("bare", "attached"):
+            validate(pair[lane])
+    result = desktop_pair.compare(pairs)
+    callbacks = {lane: sorted(v for pair in pairs for v in pair[lane]["callback_ns"])[227]
+                 for lane in ("bare", "attached")}
+    result.update(callback_p95_ns=callbacks, added_callback_ns=callbacks["attached"] - callbacks["bare"])
+    return result
+
+
+def check(result):
+    desktop_pair.check(result)
+    if result["added_callback_ns"] > 10_000:
+        raise RuntimeError("Excess callback overhead outside typed dispatch")
+
+
 def measure(device, apps):
     sim("bootstatus", device, "-b", timeout=360)
     outputs = {}
@@ -53,9 +71,9 @@ def measure(device, apps):
         if index >= 0:
             print("Simulator pair", index, json.dumps(pair), flush=True)
             pairs.append(pair)
-    result = desktop_pair.compare(pairs)
+    result = compare(pairs)
     print("Simulator summary", json.dumps(result), flush=True)
-    desktop_pair.check(result)
+    check(result)
 
 
 if __name__ == "__main__":
