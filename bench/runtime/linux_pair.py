@@ -14,10 +14,10 @@ sys.path.insert(0, str(ROOT / "bench/hosts"))
 from linux import first_frame, pixels, usage
 
 
-def prepare(base, cli):
+def prepare(base, cli, target_os="linux"):
     attached = base / "attached"
     bare = base / "bare"
-    subprocess.run([cli, "new", attached, "--target", "linux", "--ui", "blood-ui"],
+    subprocess.run([cli, "new", attached, "--target", target_os, "--ui", "blood-ui"],
                    check=True, env=dict(os.environ, GOLDEN_HOME=str(ROOT)))
     bare.mkdir()
     shutil.copytree(attached / "logic", bare / "logic")

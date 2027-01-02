@@ -12,6 +12,28 @@ sys.path.insert(0, str(ROOT / "adapters/blood_ui/web"))
 import compare as browser
 
 
+def window_summary(rows):
+    if len(rows) != 8:
+        raise ValueError("Expected four Mac window pairs")
+    result = {}
+    for index, row in enumerate(rows):
+        pair = index // 2
+        lane = ("bare", "attached")[(index + pair) % 2]
+        if row["pair"] != pair or row["lane"] != lane or row["idle_ns"] < 5_000_000_000:
+            raise ValueError("Missing or mismatched Mac measurement")
+        start, end = row["start"], row["end"]
+        totals = result.setdefault(lane, dict(dev_bytes=row["dev_bytes"], max_end_rss=0,
+                                              cpu_units=0, switches=0))
+        if min(start["rss"], end["rss"], row["dev_bytes"]) <= 0 or totals["dev_bytes"] != row["dev_bytes"]:
+            raise ValueError("Missing memory measurement or changed binary")
+        totals["max_end_rss"] = max(totals["max_end_rss"], end["rss"])
+        for field in ("cpu_units", "switches"):
+            if end[field] < start[field]:
+                raise ValueError("Process counter reset")
+            totals[field] += end[field] - start[field]
+    return result
+
+
 def replay_loop():
     sys.path.insert(0, str(ROOT / "bench/loop"))
     from report import report
@@ -101,6 +123,13 @@ def verify(name):
 if __name__ == "__main__":
     replay_loop()
     replay_android()
+    window = window_summary([json.loads(line) for line in (HERE / "mac-window.jsonl").read_text().splitlines()])
+    if window != {
+        "bare": dict(dev_bytes=8532001, max_end_rss=96567296, cpu_units=60004, switches=53),
+        "attached": dict(dev_bytes=8534129, max_end_rss=96780288, cpu_units=64089, switches=48),
+    }:
+        raise ValueError("Changed Mac window results")
+    print("mac-window", window)
     worker_checkpoints()
     for target in ("chrome", "linux", "macos-initial", "macos-repeat", "macos-dispatch",
                    "macos-queue", "windows-initial", "windows-lazy", "windows",
