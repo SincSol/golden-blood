@@ -4,7 +4,7 @@
 #include <time.h>
 
 static uint64_t start, first, previous, frames[12], calls[12], callbacks[12];
-static uint64_t connecting, visible, active;
+static uint64_t connecting, opened, visible, activating, active;
 static unsigned indexNow, recorded;
 static BOOL done;
 
@@ -42,7 +42,8 @@ uint32_t measureTurn(GBSceneCounter *owner, uint64_t epoch, uint32_t kind) {
     }
     NSDictionary *sample = @{@"first_ns":@(first), @"frame_ns":intervals, @"dispatch_ns":dispatch,
                              @"callback_ns":outer, @"connect_ns":@(connecting),
-                             @"visible_ns":@(visible), @"active_ns":@(active)};
+                             @"opened_ns":@(opened), @"visible_ns":@(visible),
+                             @"activating_ns":@(activating), @"active_ns":@(active)};
     NSData *data = [NSJSONSerialization dataWithJSONObject:sample options:0 error:nil];
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/turns.json"];
     if (![data writeToFile:path atomically:YES]) abort();
@@ -66,6 +67,7 @@ uint32_t measureTurn(GBSceneCounter *owner, uint64_t epoch, uint32_t kind) {
       options:(UISceneConnectionOptions *)options {
     connecting = nanos() - start;
     _counter = [GBSceneCounter new];
+    opened = nanos() - start;
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
     self.window.rootViewController = [_counter makeController];
     [self.window makeKeyAndVisible];
@@ -73,6 +75,7 @@ uint32_t measureTurn(GBSceneCounter *owner, uint64_t epoch, uint32_t kind) {
 }
 
 - (void)sceneDidBecomeActive:(UIScene *)scene {
+    activating = nanos() - start;
     if (![_counter observe:(UIWindowScene *)scene
                  controller:(BloodViewController *)self.window.rootViewController]) abort();
     active = nanos() - start;

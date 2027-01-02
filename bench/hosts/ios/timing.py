@@ -25,14 +25,32 @@ def validate(row):
 
 
 def startup(row):
-    stages = [row.get(name) for name in ("connect_ns", "visible_ns", "active_ns", "first_ns")]
+    stages = [row.get(name) for name in ("connect_ns", "opened_ns", "visible_ns",
+                                          "activating_ns", "active_ns", "first_ns")]
     if any(type(t) is not int or t <= 0 for t in stages) or stages != sorted(stages):
         raise ValueError("Missing or reversed scene timestamps")
+
+
+def stage_report(pairs):
+    # Keep per-launch differences. Quantiles of separate clocks cannot be subtracted.
+    report = {}
+    phases = (("owner", "connect_ns", "opened_ns"), ("observe", "activating_ns", "active_ns"))
+    for lane in ("bare", "attached"):
+        rows = [pair[lane] for pair in pairs]
+        if len(rows) != 20:
+            raise ValueError("Need all launches for phase costs")
+        for row in rows:
+            startup(row)
+        report[lane] = {name: sorted(row[end] - row[begin] for row in rows)[18]
+                        for name, begin, end in phases}
+    return report
 
 
 def sample(device, lane, path):
     app = APP + "." + lane
     path.unlink(missing_ok=True)
+    # Give the previous simulator teardown the same quiet interval in both orders.
+    time.sleep(1)
     sim("launch", device, app)
     try:
         for _ in range(120):
@@ -79,6 +97,7 @@ def measure(device, apps):
             print("Simulator pair", index, json.dumps(pair), flush=True)
             pairs.append(pair)
     result = compare(pairs)
+    print("Startup phases p95 ns", json.dumps(stage_report(pairs)), flush=True)
     print("Simulator summary", json.dumps(result), flush=True)
     check(result)
 

@@ -31,6 +31,7 @@ fn apply_increment(handle: u64, epoch: u64) -> bool {
     dispatch(mut slot, epoch)
 }
 
+@inline
 fn dispatch(mut slot: Binding, epoch: u64) -> bool {
     slot.active && slot.epoch == epoch && counter.logic.increment(mut slot.state)
 }

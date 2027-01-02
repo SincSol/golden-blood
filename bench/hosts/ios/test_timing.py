@@ -10,7 +10,8 @@ import timing
 
 class Submissions(unittest.TestCase):
     def setUp(self):
-        self.row = dict(first_ns=70_000_000, frame_ns=[16_000_000] * 12,
+        self.row = dict(connect_ns=1, opened_ns=2, visible_ns=3, activating_ns=4, active_ns=5,
+                        first_ns=70_000_000, frame_ns=[16_000_000] * 12,
                         dispatch_ns=[1000] * 12, callback_ns=[30_000] * 12)
 
     def test_reject_bad_turns(self):
@@ -22,9 +23,9 @@ class Submissions(unittest.TestCase):
                 timing.validate(dict(self.row, **change))
 
     def test_connect_through_foreground(self):
-        row = dict(self.row, connect_ns=10, visible_ns=20, active_ns=30)
+        row = dict(self.row, connect_ns=10, opened_ns=15, visible_ns=20, activating_ns=25, active_ns=30)
         timing.startup(row)
-        for change in (dict(connect_ns=None), dict(visible_ns=9), dict(active_ns=70_000_001)):
+        for change in (dict(connect_ns=None), dict(opened_ns=21), dict(activating_ns=31), dict(visible_ns=9), dict(active_ns=70_000_001)):
             with self.assertRaises(ValueError):
                 timing.startup(dict(row, **change))
 
@@ -37,6 +38,27 @@ class Submissions(unittest.TestCase):
         for field in ("added_ns", "added_late"):
             with self.assertRaises(RuntimeError):
                 timing.check(dict(summary, **{field: 0}))
+
+    def test_measure_each_launch_before_selecting_p95(self):
+        pairs = [dict(bare=self.row, attached=dict(self.row, activating_ns=100-i, active_ns=101))
+                 for i in range(20)]
+        report = timing.stage_report(pairs)
+        self.assertEqual(report["bare"], dict(owner=1, observe=1))
+        self.assertEqual(report["attached"], dict(owner=1, observe=19))
+        with self.assertRaises(ValueError):
+            timing.stage_report(pairs[1:])
+
+    def test_snapshot_excesses_are_independent(self):
+        path = Path(__file__).resolve().parents[2] / "results/ios/snapshot.json"
+        record = timing.json.loads(path.read_text())
+        result = timing.compare(record["pairs"])
+        self.assertEqual(record["summary"], result)
+        self.assertEqual(result["dispatch_p95_ns"], 1209)
+        bad = dict(added_ns=224_879_666, added_late=1, added_callback_ns=14_251)
+        for key, value in bad.items():
+            self.assertEqual(result[key], value)
+            with self.assertRaises(RuntimeError):
+                timing.check(dict(result, **{k: 0 for k in bad if k != key}))
 
     def test_inner_and_outer_limits_are_independent(self):
         pair = dict(bare=self.row, attached=dict(self.row, dispatch_ns=[10_000] * 12,

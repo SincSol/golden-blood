@@ -133,3 +133,24 @@ of scene connection, return from making the window visible and return
 from activating the binding. Reject missing or reversed timestamps.
 The first foreground tick still ends the startup measurement. No
 subtraction or outlier filtering applies to this gate.
+
+The [snapshot comparison](https://github.com/SincSol/golden-blood/actions/runs/53292358837/job/165045474314)
+at ec4a626 also failed. The [20 pairs](../../../bench/results/ios/snapshot.json)
+measured 260.661 ms bare and 485.541 ms attached at p95. Late intervals
+rose from 104 to 105. Typed dispatch measured 1.209 µs. Callback p95
+rose from 29.083 to 43.334 µs, exceeding the 10 µs increase limit.
+All three misses remain independent failure controls.
+
+The slowest attached launch spent 615.93 ms before scene connection.
+The second slowest spent 200.14 ms between window visibility and the end
+of activation. These intervals cannot isolate the cost of observing the
+scene. Record the return from creating the owner and the entry into
+activation as well. Subtract connection from owner creation and
+activation entry from activation return within each launch. These
+breakdowns never replace full startup time.
+
+The comparison now leaves one second before every simulator launch,
+including warmup, to separate launches from the preceding termination.
+Both lanes inline their typed dispatch helper. The attached path also
+inlines the lease-checked increment. Both checks still run inside the
+timer. Keep every measured pair, including the slowest launches.
