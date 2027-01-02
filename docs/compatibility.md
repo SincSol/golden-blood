@@ -86,9 +86,22 @@ Target | First p95 bare / attached ns | Dispatch p95 ns | Late bare / attached
 [Windows](../bench/results/zrowui/windows.json) | 40742600 / 38350000 | 1000 | 0 / 0
 [Linux](../bench/results/zrowui/linux.json) | 6769704 / 6657460 | 781 | 20 / 20
 
-All three passed the added-cost checks. The late intervals on the Mac
-and Linux remain visible. This comparison does not establish smooth
-presentation, runtime budgets beyond these metrics or official support.
+All three PR jobs passed the added-cost checks. The
+[post-merge Mac job](https://github.com/SincSol/golden-blood/actions/runs/53281213952/job/165010594883)
+then failed startup and pacing at ab4d95c. Keep macOS planned and
+[#41](https://github.com/SincSol/golden-blood/issues/41) open.
+
+Target | First p95 bare / attached ns | Dispatch p95 ns | Late bare / attached
+---|---:|---:|---:
+[macOS main](../bench/results/zrowui/macos-main.json) | 319892125 / 475625209 | 1125 | 127 / 136
+
+The fourth interval after the initial submission was late in 4 bare and
+13 attached launches. The other eleven positions together had equal
+totals. The PR run had 11 and 6 late fourth intervals respectively.
+The same test sources produced opposite outcomes. These observations
+locate the change in counts without assigning a cause. Capture host
+scheduling and Metal submission times on an isolated Mac before drawing
+a conclusion. No sample is removed or substituted for another.
 
 The Android CI job replayed recorded observations. The [API 35
 rotation test](../adapters/blood_ui/android/#api-35-emulator) and
