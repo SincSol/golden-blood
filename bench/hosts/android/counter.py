@@ -39,8 +39,9 @@ def stage(source, root, desktop=False):
     subprocess.run(["blood", "check", "apps/counter/main.blood"], check=True, cwd=root)
 
 
-def package_counter(root, sdk, work):
-    llvm = sdk / "ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin"
+def package_counter(root, sdk, work, suffix=""):
+    llvm = sdk / "ndk/27.3.13750724/toolchains/llvm/prebuilt" / (
+        "darwin-x86_64" if sys.platform == "darwin" else "linux-x86_64") / "bin"
     tools = sdk / "build-tools/36.0.0"
     library = work / "libapp.so"
     subprocess.run(["blood", "build", "--dev", "--target", "android-arm64", "--emit", "cdylib",
@@ -50,10 +51,11 @@ def package_counter(root, sdk, work):
     for entry in ("open", "close", "event", "snapshot"):
         if symbols.count("blood_android_" + entry) != 1:
             raise ValueError("Missing or duplicate Android entry " + entry)
-    apk = package(NATIVE, root, sdk / "platforms/android-36/android.jar", tools, work)
+    apk = package(NATIVE, root, sdk / "platforms/android-36/android.jar", tools, work, suffix)
     with ZipFile(apk, "a") as archive:
         archive.write(library, LIB)
     inspect(apk, NATIVE, tools, llvm)
+    return apk
 
 
 if __name__ == "__main__":

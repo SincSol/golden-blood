@@ -49,3 +49,10 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
           export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
           python3 -B bench/hosts/android/counter.py blood-src "$ANDROID_HOME"
+      - name: Build both unsigned timing lanes and replay API 35 controls
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          python3 -B bench/hosts/android/pair.py blood-src "$ANDROID_HOME" "$RUNNER_TEMP/timed"
+          python3 -B bench/hosts/android/results.py
+          python3 -B bench/hosts/android/test_results.py

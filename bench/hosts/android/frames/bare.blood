@@ -1,0 +1,8 @@
+namespace counter.android
+
+struct Model { state: counter.logic.Counter }
+
+fn restore(n: u64) -> Option<Model> { .Some(Model { state: counter.logic.restored(n) }) }
+fn count(s: Model) -> u64 { counter.logic.value(s.state) }
+fn increment(mut s: Model) { let _ = counter.logic.increment(mut s.state) }
+fn retire(mut _s: Model) -> bool { true }

@@ -1,0 +1,22 @@
+namespace counter.android
+
+struct Model {
+    owner: golden.native_activity.Owner,
+    lease: golden.contract.Token,
+}
+
+fn restore(n: u64) -> Option<Model> {
+    let owner = golden.native_activity.restored(n)
+    let lease = golden.native_activity.created(mut owner, 1u64) ?? { return .None }
+    .Some(Model { owner: move owner, lease })
+}
+
+fn count(s: Model) -> u64 { golden.native_activity.value(s.owner) }
+
+fn increment(mut s: Model) {
+    let _ = golden.native_activity.dispatch(mut s.owner, s.lease, .Increment)
+}
+
+fn retire(mut s: Model) -> bool {
+    golden.native_activity.dispatch(mut s.owner, s.lease, .Destroy) is .Retired
+}
