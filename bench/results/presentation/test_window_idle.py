@@ -1,0 +1,61 @@
+import copy
+import hashlib
+import unittest
+from window_idle import LOGIC, check_cost, summary
+
+
+class Idle(unittest.TestCase):
+    def setUp(self):
+        snapshot = dict(cpu_ticks=0, rss=1, package_wakes=0, interrupt_wakes=0)
+        digest = hashlib.sha256(LOGIC.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        self.rows = [dict(target="darwin", lane=lane, logic_sha256=digest, elapsed_ns=600_000_000_000,
+                          stripped_dev_bytes=1, before=snapshot.copy(), after=snapshot.copy())
+                     for lane in ("bare", "attached")]
+
+    def test_bad_evidence(self):
+        for change in (dict(target="linux"), dict(lane="bare"), dict(logic_sha256="other"),
+                       dict(elapsed_ns=599_999_999_999), dict(stripped_dev_bytes=0)):
+            with self.assertRaises(ValueError):
+                summary("darwin", [self.rows[0], dict(self.rows[1], **change)])
+        for field in ("package_wakes", "interrupt_wakes", "cpu_ticks"):
+            rows = copy.deepcopy(self.rows)
+            del rows[0]["after"][field]
+            with self.assertRaises(ValueError):
+                summary("darwin", rows)
+            rows[0]["after"][field] = 0
+            rows[0]["before"][field] = 1
+            with self.assertRaises(ValueError):
+                summary("darwin", rows)
+
+    def test_boundaries(self):
+        result = summary("darwin", self.rows)
+        for key, limit in (("added_before_rss", 5_000_000), ("added_after_rss", 5_000_000),
+                           ("added_stripped_dev_bytes", 2_000_000)):
+            check_cost(dict(result, **{key: limit}))
+            with self.assertRaises(RuntimeError):
+                check_cost(dict(result, **{key: limit + 1}))
+
+    def test_cross_platform_counter_units(self):
+        for target, rate in (("linux", 100), ("win32", 10_000_000)):
+            source = LOGIC.read_bytes().replace(b"\r\n", b"\n")
+            if target == "win32":
+                source = source.replace(b"\n", b"\r\n")
+            rows = copy.deepcopy(self.rows)
+            for row in rows:
+                row.update(target=target, logic_sha256=hashlib.sha256(source).hexdigest())
+                for edge in ("before", "after"):
+                    row[edge] = dict(cpu_ticks=1, rss=12, ticks_per_second=rate)
+            self.assertEqual(summary(target, rows)["ticks_per_second"], rate)
+            rows[1]["after"]["ticks_per_second"] += 1
+            with self.assertRaises(ValueError):
+                summary(target, rows)
+
+    def test_activity_is_visible(self):
+        self.rows[1]["after"].update(cpu_ticks=3, package_wakes=1, interrupt_wakes=2)
+        result = summary("darwin", self.rows)
+        self.assertEqual([result[k]["attached"] for k in ("cpu_ticks", "package_wakes", "interrupt_wakes")],
+                         [3, 1, 2])
+
+
+if __name__ == "__main__":
+    unittest.main()

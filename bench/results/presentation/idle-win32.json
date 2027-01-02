@@ -1,0 +1,61 @@
+{
+  "job": 165033410820,
+  "rows": [
+    {
+      "after": {
+        "cpu_ticks": 1875000,
+        "rss": 15384576,
+        "ticks_per_second": 10000000
+      },
+      "before": {
+        "cpu_ticks": 1406250,
+        "rss": 103735296,
+        "ticks_per_second": 10000000
+      },
+      "elapsed_ns": 600016000000,
+      "lane": "bare",
+      "logic_sha256": "e818c126aaab0ed04ba853fc011983c67d0e2a1ca6f5cd808848d6a849188ece",
+      "stripped_dev_bytes": 2849792,
+      "target": "win32"
+    },
+    {
+      "after": {
+        "cpu_ticks": 1875000,
+        "rss": 16982016,
+        "ticks_per_second": 10000000
+      },
+      "before": {
+        "cpu_ticks": 1250000,
+        "rss": 103383040,
+        "ticks_per_second": 10000000
+      },
+      "elapsed_ns": 600000000000,
+      "lane": "attached",
+      "logic_sha256": "e818c126aaab0ed04ba853fc011983c67d0e2a1ca6f5cd808848d6a849188ece",
+      "stripped_dev_bytes": 2853376,
+      "target": "win32"
+    }
+  ],
+  "summary": {
+    "cpu_ticks": {
+      "bare": 468750,
+      "attached": 625000
+    },
+    "ticks_per_second": 10000000,
+    "before_rss": {
+      "bare": 103735296,
+      "attached": 103383040
+    },
+    "after_rss": {
+      "bare": 15384576,
+      "attached": 16982016
+    },
+    "stripped_dev_bytes": {
+      "bare": 2849792,
+      "attached": 2853376
+    },
+    "added_before_rss": -352256,
+    "added_after_rss": 1597440,
+    "added_stripped_dev_bytes": 3584
+  }
+}

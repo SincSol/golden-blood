@@ -246,9 +246,81 @@ The largest within-pair RSS increase was 360,448 bytes. Both processes
 used CPU. This five-second observation cannot separate the framework
 from the host and OS or replace longer idle and stripped-size tests.
 
+## Windows timing on the same revision
+
+Two independent hosted jobs started at 6444190 before either finished.
+Both used the same 20-pair protocol. Keep both verdicts.
+
+Run | Bare / attached startup p95 (ms) | Dispatch p95 (µs) | Late bare / attached | Verdict
+---|---:|---:|---:|---
+[A](https://github.com/SincSol/golden-blood/actions/runs/53290516764/job/165033661678) · [pairs](windows-current-a.json) | 149.114 / 146.492 | 5.7 | 48 / 44 | Pass
+[B](https://github.com/SincSol/golden-blood/actions/runs/53290520294/job/165033672857) · [pairs](windows-current-b.json) | 132.154 / 121.531 | 4.1 | 104 / 118 | Fail
+
+Subtracting each dispatch duration from its own frame leaves all four
+late counts unchanged. This diagnostic cannot exclude indirect effects
+such as scheduling or presentation delays. The gate uses full intervals.
+
+In a [separate worker check](https://github.com/SincSol/golden-blood/actions/runs/53290441298/job/165033410436)
+at 6feeb79, both processes grew from four threads to six. Both reported
+zero CPU ticks over 5,006 ms. The updated [worker test](../../runtime/windows_workers.ps1)
+holds a third process before the workload and checks for survivors
+60 seconds after a failure. It retains the original verdict.
+
+A separate Windows 11 ARM64 VM ran both x64 development builds with
+Blood 0.0.30 and the generic CPU target. The VM used Python to sequence
+the input and output pipes and PowerShell to read the three child processes.
+The local script policy prevented direct execution of the unsigned
+PowerShell file. No policy was changed. The script passed syntax parsing.
+Reproduce the three lanes in an authorized test environment with
+`pwsh -NoProfile -File bench/runtime/windows_workers.ps1 -ObserveTail`.
+
+Lane | Before | After 8 s | After 13 s | 60 s later | CPU ticks in both intervals | RSS at 13 s (bytes)
+---|---:|---:|---:|---:|---:|---:
+Bare | 4 | 4 | 1 | 1 | 0 | 11,284,480
+Attached | 4 | 4 | 1 | 1 | 0 | 11,288,576
+Waiting | 3 | 3 | 1 | 1 | 0 | 11,112,448
+
+These are nominal waits. The snapshots add command latency. No new
+thread survived in any lane. This result cannot resolve the cause of
+the Windows Server failure.
+
+## Ten minutes in an open window
+
+Each lane ran in a fresh, unmodified process after settling. See the
+[protocol](../../runtime/#ten-minute-window-probes). These are single
+bare-then-attached observations of a generated development starter.
+They complement the alternating startup measurements above. RSS
+differences are attached minus bare in bytes. Negative differences
+are observations on different processes, not savings estimates.
+
+The [M4 Pro sample](idle-darwin.json) used macOS 26.6.2 and the same
+6bac3ca starter as the short test. CPU advanced 11,054,763 ticks bare
+and 321,859 attached. Both reported zero package idle wakes. Interrupt
+wakes were 325 and 212. Process-level activity cannot establish a zero
+framework wake rate. The local sample collected counters while other
+development work was running.
+
+Host | RSS difference at start | RSS difference at end | Stripped size difference (bytes)
+---|---:|---:|---:
+[Mac](idle-darwin.json) | +589,824 | −11,010,048 | +32
+[Linux](idle-linux.json) | −11,132,928 | −11,132,928 | +3,328
+[Windows](idle-win32.json) | −352,256 | +1,597,440 | +3,584
+
+The [Linux job](https://github.com/SincSol/golden-blood/actions/runs/53290441497/job/165033411099)
+used 30 ms bare and 40 ms attached CPU time. The
+[Windows job](https://github.com/SincSol/golden-blood/actions/runs/53290441497/job/165033410820)
+used 46.875 ms and 62.5 ms. Both collected at 6feeb79, before the
+shared counter line ending pin. Both Windows lanes used CRLF. The other
+two hosts used LF. The [replay](window_idle.py) checks those source
+digests and requires the original sample length, units, counters and
+costs. All three observations stayed within the 5 MB and 2 MB limits
+for added RSS and stripped size. No host recorded zero process CPU.
+
 ## Missing evidence
 
-The initial Mac run lacked a usable Metal device. The first four hosted Mac runs failed
-different limits. Android rotation has emulator evidence only. iOS timing remains UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
-and size comparisons per target before closing #38. Keep mobile signing
-outside this benchmark.
+The worker soak covers eight hours in isolation. Longer observations
+in full apps and attribution of CPU and wake events are still missing.
+Windows pacing varied between jobs. The [first nested iOS comparison](https://github.com/SincSol/golden-blood/actions/runs/53290038656/job/165032177429)
+passed typed dispatch at 1.250 µs but exceeded both startup and interval
+limits. Android rotation has emulator evidence only. Browser, simulator
+and emulator samples cannot establish physical device behavior.

@@ -1,0 +1,76 @@
+{
+  "source": "M4 Pro, macOS 26.6.2, Blood 0.0.30, 6bac3ca",
+  "rows": [
+    {
+      "after": {
+        "cpu_ticks": 16669649,
+        "footprint": 27951992,
+        "interrupt_wakes": 473,
+        "package_wakes": 0,
+        "rss": 75890688
+      },
+      "before": {
+        "cpu_ticks": 5614886,
+        "footprint": 25330552,
+        "interrupt_wakes": 148,
+        "package_wakes": 0,
+        "rss": 95518720
+      },
+      "elapsed_ns": 600005128875,
+      "lane": "bare",
+      "logic_sha256": "4e883f4a7b65f02991a919e7da4ae959d7b7951b5806778caec54ecba55a6c48",
+      "stripped_dev_bytes": 6741608,
+      "target": "darwin"
+    },
+    {
+      "after": {
+        "cpu_ticks": 3760345,
+        "footprint": 24675192,
+        "interrupt_wakes": 357,
+        "package_wakes": 0,
+        "rss": 64880640
+      },
+      "before": {
+        "cpu_ticks": 3438486,
+        "footprint": 26133368,
+        "interrupt_wakes": 145,
+        "package_wakes": 0,
+        "rss": 96108544
+      },
+      "elapsed_ns": 600000351500,
+      "lane": "attached",
+      "logic_sha256": "4e883f4a7b65f02991a919e7da4ae959d7b7951b5806778caec54ecba55a6c48",
+      "stripped_dev_bytes": 6741640,
+      "target": "darwin"
+    }
+  ],
+  "summary": {
+    "cpu_ticks": {
+      "bare": 11054763,
+      "attached": 321859
+    },
+    "package_wakes": {
+      "bare": 0,
+      "attached": 0
+    },
+    "interrupt_wakes": {
+      "bare": 325,
+      "attached": 212
+    },
+    "before_rss": {
+      "bare": 95518720,
+      "attached": 96108544
+    },
+    "after_rss": {
+      "bare": 75890688,
+      "attached": 64880640
+    },
+    "stripped_dev_bytes": {
+      "bare": 6741608,
+      "attached": 6741640
+    },
+    "added_before_rss": 589824,
+    "added_after_rss": -11010048,
+    "added_stripped_dev_bytes": 32
+  }
+}
