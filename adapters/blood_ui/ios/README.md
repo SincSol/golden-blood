@@ -117,3 +117,19 @@ if p95 for the entire callback increases by more than 10 µs versus the
 bare control. The difference between callback percentiles measures
 the change in the host distribution. It cannot replace the inner clock.
 The extra export and Clock grant exist only in the two timed bundles.
+
+The [first nested run](https://github.com/SincSol/golden-blood/actions/runs/53290038656/job/165032177429)
+at 243bda0 failed. Across [all 20 pairs](../../../bench/results/ios/scoped.json)
+the attached dispatch p95 was 1.250 µs. Callback p95 changed from 49.000 to
+47.458 µs. Startup regressed from 468.395 to 1,609.035 ms and the late
+count rose from 129 to 140. The two slowest attached launches took
+1.609 and 5.714 seconds. Both remain in the sample. Neither clock
+explains the launch delay.
+
+For the next comparison, the view reads the current counter once per
+tick after routing, then uses that snapshot throughout drawing. Record
+three additional offsets from main in each lane. They mark the start
+of scene connection, return from making the window visible and return
+from activating the binding. Reject missing or reversed timestamps.
+The first foreground tick still ends the startup measurement. No
+subtraction or outlier filtering applies to this gate.

@@ -21,6 +21,23 @@ class Submissions(unittest.TestCase):
             with self.assertRaises(ValueError):
                 timing.validate(dict(self.row, **change))
 
+    def test_connect_through_foreground(self):
+        row = dict(self.row, connect_ns=10, visible_ns=20, active_ns=30)
+        timing.startup(row)
+        for change in (dict(connect_ns=None), dict(visible_ns=9), dict(active_ns=70_000_001)):
+            with self.assertRaises(ValueError):
+                timing.startup(dict(row, **change))
+
+    def test_nested_clocks_still_reject_startup_and_pacing(self):
+        path = Path(__file__).resolve().parents[2] / "results/ios/scoped.json"
+        record = timing.json.loads(path.read_text())
+        summary = timing.compare(record["pairs"])
+        self.assertEqual(record["summary"], summary)
+        self.assertEqual((summary["added_ns"], summary["added_late"]), (1_140_639_708, 11))
+        for field in ("added_ns", "added_late"):
+            with self.assertRaises(RuntimeError):
+                timing.check(dict(summary, **{field: 0}))
+
     def test_inner_and_outer_limits_are_independent(self):
         pair = dict(bare=self.row, attached=dict(self.row, dispatch_ns=[10_000] * 12,
                                                 callback_ns=[40_000] * 12))

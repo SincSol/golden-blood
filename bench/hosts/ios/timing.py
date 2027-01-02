@@ -24,6 +24,12 @@ def validate(row):
             raise ValueError("Invalid timing")
 
 
+def startup(row):
+    stages = [row.get(name) for name in ("connect_ns", "visible_ns", "active_ns", "first_ns")]
+    if any(type(t) is not int or t <= 0 for t in stages) or stages != sorted(stages):
+        raise ValueError("Missing or reversed scene timestamps")
+
+
 def sample(device, lane, path):
     app = APP + "." + lane
     path.unlink(missing_ok=True)
@@ -33,6 +39,7 @@ def sample(device, lane, path):
             if path.exists():
                 row = json.loads(path.read_text())
                 validate(row)
+                startup(row)
                 return row
             time.sleep(.25)
         raise RuntimeError("No completed counter turns for " + lane)
