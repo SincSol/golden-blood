@@ -48,3 +48,14 @@ Observe the updated count in a second view before retiring the lease and
 requesting exit. Reject a late wake after return. A nonzero host status,
 timeout or missing update fails the check. View callbacks alone cannot
 certify compositor presentation or timing.
+
+On a hosted desktop, `--timings` also runs the same 20-pair
+[submission comparison](../../../bench/runtime/desktop_pair.py) as
+Blood UI. The [single-window scene](../../../bench/hosts/zrowui/timing/scene.blood)
+uses [WindowWatch](https://github.com/StringNick/zrowui/blob/7551bce07010544c372d83884d40560842f34341/pkg/zrowui_ui/watch.blood)
+to wait for the first native submission and for one more after each of
+12 increments. Time each dispatch separately. Only the attached app
+imports the contract and checks the wake lease. The driver times process
+launch to the first reported submission and the subsequent 12 turns.
+Keep the same 20 ms startup allowance, 10 µs p95 dispatch limit and
+16,666,667 ns late threshold. A submission can precede actual display.

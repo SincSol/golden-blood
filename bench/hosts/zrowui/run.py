@@ -24,7 +24,7 @@ def sdk_block(log):
     return None
 
 
-def run(source, counter=False, native=False):
+def run(source, counter=False, native=False, measure=False):
     revision = CANDIDATE if native else PIN
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip() != revision:
         raise SystemExit("Expected zrowui at " + revision)
@@ -87,9 +87,15 @@ def run(source, counter=False, native=False):
                 build.check_returncode()
             subprocess.run([output], cwd=root, check=True, timeout=30)
             print(name, "passed", flush=True)
+        if measure:
+            import timing
+            timing.run(root)
 
 
 if __name__ == "__main__":
-    if sys.argv[2:] not in ([], ["--counter"], ["--native"]):
+    measure = sys.argv[2:] == ["--timings"]
+    if measure and os.environ.get("GOLDEN_RUNNER") != "github-hosted":
+        raise SystemExit("Use an isolated hosted desktop for the 20 pairs")
+    if not measure and sys.argv[2:] not in ([], ["--counter"], ["--native"]):
         raise SystemExit("Use --counter for 0.0.28 or --native for the 0.0.29 candidate")
-    run(Path(sys.argv[1]).resolve(), bool(sys.argv[2:]), sys.argv[2:] == ["--native"])
+    run(Path(sys.argv[1]).resolve(), bool(sys.argv[2:]), measure or sys.argv[2:] == ["--native"], measure)
