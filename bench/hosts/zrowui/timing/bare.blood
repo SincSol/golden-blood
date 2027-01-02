@@ -2,6 +2,7 @@ namespace zloop_probe
 
 pub fn main() -> u8 {
     provide { zrowui_ui.Native, std.sys.Host } {
-        scene({ mut state => counter.logic.increment(mut state) })
+        let begin = std.sys.Clock.now()
+        scene(std.sys.Clock.now() - begin, { mut state => counter.logic.increment(mut state) })
     }
 }

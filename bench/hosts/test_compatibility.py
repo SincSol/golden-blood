@@ -74,6 +74,34 @@ class Publication(unittest.TestCase):
             self.assertIn(f"/zrowui/{target}.json) | {first['bare']} / {first['attached']} | "
                           f"{result['dispatch_p95_ns']} | {late['bare']} / {late['attached']}", doc)
 
+    def test_mac_submission_regression(self):
+        bench = Path(__file__).resolve().parents[1]
+        sys.path.insert(0, str(bench / "runtime"))
+        import desktop_pair
+
+        folder = bench / "results/zrowui"
+        pr = json.loads((folder / "macos.json").read_text())
+        merged = json.loads((folder / "macos-main.json").read_text())
+        revision = FIELDS.index("revision")
+        self.assertNotEqual(pr["identity"][revision], merged["identity"][revision])
+        for index, field in enumerate(FIELDS):
+            if field != "revision":
+                self.assertEqual(pr["identity"][index], merged["identity"][index])
+        result = desktop_pair.compare(merged["pairs"])
+        self.assertEqual(result, merged["summary"])
+        self.assertEqual(result["added_ns"], 155_733_084)
+        self.assertEqual(result["added_late"], 9)
+        with self.assertRaisesRegex(RuntimeError, "Desktop budget exceeded"):
+            desktop_pair.check(result)
+        # Keep the two independent failures visible even if the other metric passes.
+        for field in ("added_ns", "added_late"):
+            with self.assertRaisesRegex(RuntimeError, "Desktop budget exceeded"):
+                desktop_pair.check(dict(result, **{field: 0}))
+        for record, expected in ((pr, [11, 6]), (merged, [4, 13])):
+            self.assertEqual([sum(pair[lane]["frame_ns"][3] > 16_666_667 for pair in record["pairs"])
+                              for lane in ("bare", "attached")], expected)
+        self.assertIn(merged["job"], (bench.parent / "docs/compatibility.md").read_text())
+
     def test_short_pairs(self):
         directory = Path(__file__).resolve().parents[1] / "results/linux-x64"
         rows = [json.loads(line) for line in (directory / "counter.jsonl").read_text().splitlines()]
