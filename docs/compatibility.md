@@ -24,11 +24,12 @@ zrowui | web | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a
 raktui-plain | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [worker wake, stale refusal and separate visible click](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789062)
 raktui-patched | linux | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | ubuntu-24.04 Xvfb | [worker wake, stale refusal and separate visible click](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789476)
 raktui-patched | web | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | Chrome 158.0.8127.88 SwiftShader | [WebGL2 click, restore, reload and 20 pairs](https://github.com/SincSol/golden-blood/actions/runs/53196112892/job/164732373126)
-zrowui | linux | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a923a3f997e45214d17cb4e84adb0e420b96d8) | ubuntu-24.04 | [WindowSet and queued close, rendering disabled](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618820)
-zrowui | windows | 0.0.28 | [82a923a3](https://github.com/StringNick/zrowui/tree/82a923a3f997e45214d17cb4e84adb0e420b96d8) | windows-2025 | [WindowSet via reduced headless link](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618511)
+zrowui | linux | 0.0.29 | [7551bce0](https://github.com/StringNick/zrowui/tree/7551bce07010544c372d83884d40560842f34341) | ubuntu-24.04 Weston | [native link, worker increment, retire and stale wake](https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996967677)
+zrowui | windows | 0.0.29 | [7551bce0](https://github.com/StringNick/zrowui/tree/7551bce07010544c372d83884d40560842f34341) | windows-2025 | [native link, worker increment, retire and stale wake](https://github.com/SincSol/golden-blood/actions/runs/53278950781/job/164996968027)
 raktui-plain | windows | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | windows-2025 offscreen | [worker increment, cancel and stale refusal](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789288)
 raktui-patched | windows | 0.0.28 | [183d93c1](https://github.com/rbaljinder/RaktUI/tree/183d93c1fd254bd9915a28891b3c7313804e04cc) | windows-2025 offscreen | [worker increment, cancel and stale refusal](https://github.com/SincSol/golden-blood/actions/runs/53196549105/job/164733789321)
 blood-ui | macos | 0.0.30 | [c28f0905](https://github.com/anomalyco/blood/tree/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309) | macos-15 arm64 | [menu and quit passed, startup failed](https://github.com/SincSol/golden-blood/actions/runs/53193879866/job/164725262212)
+blood-ui | android | 0.0.30 | [c28f0905](https://github.com/anomalyco/blood/tree/c28f09053cb2fdabfd3bd6ee6aa8222ad3614309) | ubuntu-24.04 Android NDK r27d | [unsigned APK and offline timing replay](https://github.com/SincSol/golden-blood/actions/runs/53279141364/job/164997580731)
 
 [Original Linux guard and input](https://github.com/SincSol/golden-blood/actions/runs/53186258805/job/164701113859) and
 [the isolated surface trace](https://github.com/SincSol/golden-blood/actions/runs/53187033432/job/164703540010) complement these runs.
@@ -41,7 +42,7 @@ RaktUI used WebDriver input and the toolkit renderer. The attached
 browser added 2.8 ms at p95 through WebGL finish. The Linux desktop
 samples used one CPU tick for plain and two for patched over two
 seconds, each at 100 ticks per second. These are standalone app costs.
-Windows exercised offscreen delivery only. The zrowui browser trace
+RaktUI on Windows exercised offscreen delivery only. The zrowui browser trace
 used test font metrics and transferred batches without drawing. It
 cannot establish visual parity or frame budgets.
 
@@ -62,6 +63,23 @@ Missing proof includes minimum OS, exact graphics driver, live conformance,
 runtime budgets and maintenance commitments. The AppKit menu passed on macOS 15. Its first
 run exceeded the added startup limit by 36.729 ms. Unsigned phone libraries are not running apps.
 See [iOS](../bench/hosts/ios/) and [Android](../bench/hosts/android/).
+
+## Host evidence boundaries
+
+The two desktop zrowui entries use the independent 0.0.29 candidate.
+The [earlier Linux](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618820)
+and [Windows](https://github.com/SincSol/golden-blood/actions/runs/53189588831/job/164711618511)
+jobs covered a different 0.0.28 pin and a headless model. Keep those
+receipts separate. The new candidate ran the native window loop with
+a worker result and rejected a stale wake. Neither test records OS
+input, minimum versions or exact graphics drivers.
+
+The Android CI job replayed recorded observations. The [API 35
+rotation test](../adapters/blood_ui/android/#api-35-emulator) and
+[timing samples](../bench/hosts/android/api35.jsonl) came from an
+external AVD on macOS. Neither establishes API 28 behavior. The ledger
+must not combine a Linux compile with a Mac-hosted emulator to promote
+a single tuple. Mobile partner callbacks remain unverified.
 
 ## Publication rule
 

@@ -35,6 +35,17 @@ class Publication(unittest.TestCase):
                 partial = [item for item in row["evidence"] if item != receipt]
                 self.assertEqual(level(dict(row, evidence=partial)), "planned")
 
+    def test_receipts_cannot_cross_hosts(self):
+        row = dict(catalog()[0], target="android", owner="SincSol/golden-blood",
+                   host="avd", floor="28", driver="fixture")
+        identity = [row[k] for k in FIELDS]
+        row["evidence"] = [dict(kind=k, tuple=identity.copy(), job=catalog()[0]["evidence"][0]["job"])
+                           for k in sorted(REQUIRED)]
+        self.assertEqual(level(row), "official")
+        build, = [r for r in row["evidence"] if r["kind"] == "build"]
+        build["tuple"][FIELDS.index("host")] = "linux cross-compiler"
+        self.assertEqual(level(row), "planned")
+
     def test_short_pairs(self):
         directory = Path(__file__).resolve().parents[1] / "results/linux-x64"
         rows = [json.loads(line) for line in (directory / "counter.jsonl").read_text().splitlines()]
