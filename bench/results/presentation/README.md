@@ -201,10 +201,35 @@ Queue | Threads after 8 h | Attached RSS at rest in bytes | Attached RSS at end 
 These process counters cover the isolated worker burst. They cannot
 establish idle wake attribution for a windowed app or another OS.
 
+## Further observations
+
+The [next Windows main run](https://github.com/SincSol/golden-blood/actions/runs/53204799812/job/164759895779)
+at e864ced missed the pacing budget. [All 20 pairs](windows-main.json)
+gave 121.220 ms bare and 120.038 ms attached p95 startup, 4.4 µs attached
+dispatch, and 111 versus 129 late intervals. The 18 additional intervals
+must still trip the gate. The [separate Windows burst](https://github.com/SincSol/golden-blood/actions/runs/53278950959/job/164996968266)
+at 2e33168 grew from four to six threads in *both* processes. Both
+recorded zero CPU ticks during 5,010 ms. Their working sets were
+4,161,536 and 4,186,112 bytes. The thread origins remain unverified.
+Keep that failure distinct from the window timing result.
+
+The [Android API 35 emulator](../../../adapters/blood_ui/android/#timing-protocol)
+used two packages on the same virtual device. P95 initial display changed
+from 132 to 122 ms and p95 increment from 209 to 1,375 ns. Both lanes
+presented 13 frames per launch with no missed refreshes. The
+[unsigned CI build](https://github.com/SincSol/golden-blood/actions/runs/53278582710/job/164995819743)
+checks both lanes. The local build measured 2,709,360 attached and 2,702,440 bare library bytes
+before debug packaging. That 6,920 byte difference includes benchmark
+instrumentation. Do not compare it to stripped desktop binaries.
+
+The verifier also replays 30 pairs for each of the ten headless loop
+traces, preserving the initial small-build miss, and checks the Android
+receipt using the emulator gate. A successful replay means the verdicts
+were reproduced. It cannot turn the failures into target certification.
+
 ## Missing evidence
 
 The local Mac lacked a usable Metal device. The first four hosted Mac runs failed
-different limits. iOS and Android have unsigned build results only. Live scenes and Activity rotation remain
-UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
+different limits. Android rotation has emulator evidence only. iOS timing remains UNVERIFIED. Collect ten-minute CPU and wake attribution, eight-hour growth,
 and size comparisons per target before closing #38. Keep mobile signing
 outside this benchmark.
