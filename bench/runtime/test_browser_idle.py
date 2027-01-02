@@ -18,6 +18,7 @@ class BrowserIdle(unittest.TestCase):
                 fields = ["0"] * 22
                 fields[11], fields[12], fields[19], fields[21] = "7", "3", "2", "12"
                 (root / str(pid) / "stat").write_text(f"{pid} (idle ) test) " + " ".join(fields))
+                (root / str(pid) / "comm").write_bytes(b"chrome\n")
                 (root / str(pid) / "cmdline").write_bytes(b"chrome\0--type=renderer\0" if pid == 4 else b"driver")
                 (root / str(pid) / "smaps_rollup").write_text("Pss:  8 kB\nPss_Anon: 3 kB\n")
             start = browser_idle.read_tree(1, root)
@@ -35,6 +36,11 @@ class BrowserIdle(unittest.TestCase):
             (root / "4/cmdline").write_bytes(b"chrome\0--type=renderer-other\0")
             with self.assertRaises(ValueError):
                 browser_idle.memory(start, root)
+            (root / "4/cmdline").write_bytes(b"chrome --type=renderer --lang=en\0")
+            self.assertEqual(browser_idle.memory(start, root)["renderers"], 1)
+            (root / "4/cmdline").write_bytes(b"chrome\0")
+            (root / "4/comm").write_bytes(b"CrRendererMain\n")
+            self.assertEqual(browser_idle.memory(start, root)["renderers"], 1)
             (root / "2/smaps_rollup").write_text("Pss: 123 bytes")
             with self.assertRaises(ValueError):
                 browser_idle.memory(start, root)

@@ -42,13 +42,20 @@ def proportional(path):
     return int(values[0][1]) * 1024
 
 
+def is_renderer(path):
+    # Chrome can rewrite argv as one space-separated process title after forking.
+    # Do not retain command lines, thread names or PIDs in the measurement.
+    words = (path / "cmdline").read_bytes().replace(b"\0", b" ").split()
+    return b"--type=renderer" in words or (path / "comm").read_bytes().strip() == b"CrRendererMain"
+
+
 def memory(samples, proc=Path("/proc")):
     # Classify only the isolated session's descendants. Retain aggregate bytes only.
     renderers = []
     total = []
     for (pid, identity), (_, rss) in samples.items():
         path = proc / str(pid)
-        renderer = b"--type=renderer" in (path / "cmdline").read_bytes().split(b"\0")
+        renderer = is_renderer(path)
         pss = proportional(path)
         if int((path / "stat").read_text().rsplit(")", 1)[1].split()[19]) != identity:
             raise ValueError("Changed process during memory snapshot")
