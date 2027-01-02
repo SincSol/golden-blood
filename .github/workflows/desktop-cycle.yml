@@ -1,0 +1,55 @@
+name: Offline desktop lifecycle
+on:
+  pull_request:
+    branches: [main]
+    paths: [.gitattributes, bench/hosts/desktop_cycle.py, bench/hosts/logic_digest.py, bench/hosts/test_logic_digest.py, examples/counter/desktop_cycle/**, examples/counter/logic/**, adapters/contract/lifetime/**, adapters/contract/port.blood, pkg/golden/*.blood, .github/workflows/desktop-cycle.yml]
+  push:
+    branches: [main]
+    paths: [.gitattributes, bench/hosts/desktop_cycle.py, bench/hosts/logic_digest.py, bench/hosts/test_logic_digest.py, examples/counter/desktop_cycle/**, examples/counter/logic/**, adapters/contract/lifetime/**, adapters/contract/port.blood, pkg/golden/*.blood, .github/workflows/desktop-cycle.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cycle:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    env:
+      BLOOD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -B bench/hosts/test_logic_digest.py
+      - run: python3 tools/ci/blood.py
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          repository: anomalyco/blood
+          ref: c28f09053cb2fdabfd3bd6ee6aa8222ad3614309
+          path: upstream
+      - name: Check the native runner on Windows and macOS
+        if: runner.os != 'Linux'
+        run: python3 -B bench/hosts/desktop_cycle.py upstream --live
+      - name: Check the X11 runner on an isolated display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-19 lld-19 mesa-vulkan-drivers xvfb xauth fonts-dejavu-core \
+            libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev
+          curl -fsSL --retry 3 https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip -o wgpu.zip
+          echo "95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  wgpu.zip" | sha256sum --check
+          unzip -q wgpu.zip -d wgpu
+          sudo cp -R wgpu/include/webgpu /usr/local/include/
+          sudo cp wgpu/lib/libwgpu_native.so /usr/local/lib/
+          export BLOOD_CC=clang-19 LD_LIBRARY_PATH=/usr/local/lib XDG_RUNTIME_DIR="$RUNNER_TEMP"
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 -B bench/hosts/desktop_cycle.py upstream --live
